@@ -1,0 +1,12 @@
+{
+  "name": "rooh",
+  "version": "11.0.0",
+  "private": true,
+  "description": "Rooh — Ruhalaya Major Seminary. Netlify + Supabase + Cloudflare R2. The functions use only Node's own modules, so there is nothing to install.",
+  "scripts": {
+    "dev": "netlify dev"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -1,0 +1,52 @@
+# ============================================================
+#  Rooh — Netlify settings
+#  Nothing to build: Rooh is plain HTML, CSS and JavaScript.
+#  Secrets are NOT here. They go in the Netlify dashboard:
+#  Site configuration -> Environment variables (see README-BACKEND.md).
+# ============================================================
+
+[build]
+  publish = "."
+  command = ""
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
+
+# The app shell must never be served from a stale cache, or a device
+# could keep an old config.js after a change.
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/config.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/service-worker.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/manifest.json"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/js/*"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
+
+# The SQL folder is documentation, not part of the site.
+[[redirects]]
+  from = "/supabase/*"
+  to = "/index.html"
+  status = 404

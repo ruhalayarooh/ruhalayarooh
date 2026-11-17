@@ -1,0 +1,189 @@
+ROOH — update notes (deploy this whole folder, keeping the folder structure)
+
+FOLDER STRUCTURE (upload exactly like this)
+  index.html · manifest.json · service-worker.js · config.js
+  netlify.toml · package.json
+  css/base.css · css/motion.css · css/modules.css
+  js/… (21 files)              assets/… (4 images)
+  netlify/functions/… (7 functions)
+  supabase/… (4 SQL files)
+  README-BACKEND.md · MIGRATION.md · TESTING.md · ROLLBACK.md
+
+────────────────────────────────────────────────────────
+THIS BUILD (rooh-v11) — REAL BACKEND: NETLIFY + SUPABASE + CLOUDFLARE R2
+
+1. NOTHING WAS REDESIGNED
+   Same screens, same animations, same logo, same wording, same PWA,
+   same modules, same roles. Only the layer underneath changed.
+
+2. YOUR DATA IS THE STARTING POINT, NOT DEMO DATA
+   Seeding is switched off completely once Supabase is the backend.
+   The original rooh_v2:* data and the rooh_mirror:v1 backup are never
+   written to again — they stay on the device as your backup and as the
+   source for the migration. Factory Reset refuses to run.
+
+3. A ONE-TIME, REPEATABLE MIGRATION
+   Admin Console → Backend. Snapshot first, then accounts, records and
+   files, then a verification table comparing device against server.
+   Every write keeps the record's existing id and is an upsert, so
+   running it twice changes nothing.
+
+4. PASSWORDS
+   No password is stored in the data any more. Supabase Auth keeps only
+   a hash. Everybody keeps the password they use today.
+
+5. REAL SECURITY, NOT ONLY IN THE SCREENS
+   Row Level Security enforces the same permission names as js/rbac.js.
+   A Brother cannot write a duty even with a script. Conference
+   bookings and anonymous messages are now private in the database.
+
+6. PHOTOS, PDFs AND VIDEOS MOVE TO CLOUDFLARE R2
+   The 5 MB browser limit is gone. The database keeps only addresses.
+   Uploads are signed by a Netlify Function; no R2 key ever reaches a
+   browser.
+
+7. E-MAIL WHEN IT MATTERS (RESEND)
+   Off by default. Turn EMAIL_ENABLED on in config.js, add RESEND_API_KEY
+   and MAIL_FROM in Netlify, and notifications marked for e-mail go out
+   in the Rooh house style. A member who has switched e-mail off never
+   receives one.
+
+8. ONE CONFIGURATION FILE
+   config.js holds the public values only. Every secret lives in Netlify
+   environment variables. BACKEND: "local" | "supabase" is the switch —
+   and the complete rollback.
+
+────────────────────────────────────────────────────────
+ROOH — update notes (deploy this whole folder, keeping the folder structure)
+
+FOLDER STRUCTURE (upload exactly like this)
+  index.html · manifest.json · service-worker.js
+  css/base.css · css/motion.css · css/modules.css
+  js/… (16 files, including security.js)   assets/… (4 images)
+
+────────────────────────────────────────────────────────
+THIS BUILD (rooh-v10)
+
+1. DAILY ROUTINE — HEADING · START · END · ADD MORE
+   Timetable management → Daily routine.
+   Monday to Sunday each open as their own day. Every event is
+   Heading — start time — end time, with Add more under the day.
+   Special-day timetable: enable the switch, then add events the
+   same way. Creating a special date copies that template in.
+   Half-day timetable: enable, pick Morning or Afternoon, then
+   edit that section’s times. Date changes → Half day uses it.
+
+2. CLASS HOURS — FOUR SEPARATE BATCHES
+   First Year, Second Year, Third Year and Deacons each keep
+   their own periods (heading — start — end — add more) plus a
+   Special class after the normal time. Subjects still sit on
+   the weekly grid. Existing class hours stay; they are copied
+   into a batch the first time that batch is opened.
+
+3. CHRONICLE & GALLERY — YEAR → MONTH → DAY
+   Open the year, then the month, then the day. The real
+   entries and albums of that day are inside. Adding still
+   uses the same date + description form as before.
+
+4. DASHBOARD IS GROUPED
+   House life · Day & formation · Study · Memory · Settings &
+   studio · For me. Settings live in their own group so a
+   settings change cannot be confused with live house data.
+
+5. HEALTH & SECURITY
+   Administrator → Health & Security. Runs offline. Checks
+   files, HTTPS, the service worker and the local store, and
+   never rewrites live data. Login lockout after 5 failed
+   attempts (5 minutes). Content-Security-Policy, nosniff,
+   form-action self. True SSL pinning needs the HTTPS host
+   (Cloudflare / Firebase) — a static PWA cannot pin certs.
+
+   Cache bumped to rooh-v10.
+
+────────────────────────────────────────────────────────
+1. A BROTHER CAN NOW SIMPLY ASK
+   Until now a Brother could only take an appointment the Father had
+   already opened. He can now also ask, and the Father answers with a
+   time to come and meet him.
+
+   THE BROTHER
+     • Spiritual Conference → “🙏 Ask a Father for a meeting”.
+     • Chooses the Father, and whether it is a Spiritual Conference or
+       a Confession.
+     • May suggest a day that would suit him and write a line.
+     • The request sits under “My conferences → Waiting for a time”,
+       and he can withdraw it while it is still unanswered.
+
+   THE FATHER
+     • A new “Requests” tab, with the number waiting shown on it.
+     • Each request shows the Brother, his batch, what he is asking
+       for, the day he suggested and anything he wrote.
+     • “Give a time” → the Father sets the day, the time, until when,
+       where to come, and a word to the Brother. The meeting is then
+       confirmed for both of them.
+     • “Not now” → the Brother is told, with the Father’s reason.
+
+   Both sides are notified at every step, either may cancel afterwards,
+   and every request is written to the audit log. Opening set periods
+   still works exactly as before — the two live side by side.
+
+2. CLASS HOURS — SET THE SHAPE ONCE, EDIT ONLY THE SUBJECTS
+   Timetable management → Class hours.
+
+   STEP 1 · THE DAILY SHAPE (done once, by hand)
+     • Add each teaching period and each break with its own times.
+     • Or press “⚡ Build 5 periods with breaks for me”: give the
+       starting time, how many periods, how long each one lasts, the
+       short break between them, and where the long break falls.
+       Every hour can still be edited afterwards.
+     • The same hours run every day, exactly as you asked.
+
+   STEP 2 · THE SUBJECTS (the weekly edit)
+     • Choose the group and the day, then type the subject, the teacher
+       and the room against each period. It saves as you type.
+     • “📋 Copy this day to…” fills the rest of the week in one go, so
+       week to week you only change what has actually moved.
+     • An empty period simply shows as a free period.
+
+   IT JOINS THE DAY’S TIMETABLE
+     • The class hours drop straight into the same day as morning
+       prayer, meals and everything else, in clock order.
+     • So the dashboard’s NOW and NEXT name the real class:
+           NOW  🎓 Moral Theology  09:00–09:45  Class 1
+           NEXT ☕ Break           09:45–09:55
+     • Everyone gets a “Class hours” tab showing the whole week, with
+       today highlighted.
+     • Special timetables and date changes still override the class
+       hours, exactly as they override everything else.
+
+3. A DISPLAY FAULT FIXED THROUGHOUT
+   • Eighteen icons across the Conference, Timetable, Calendar and
+     Photos-by-Roll-Number screens were printing as raw text
+     (“U0001f56f”) instead of showing the icon. All are now correct.
+
+────────────────────────────────────────────────────────
+CARRIED OVER FROM EARLIER BUILDS
+   • The seminary photograph on the About page — centred exactly, shown
+     whole, never cropped, uploaded from inside the app.
+   • “House / group” is now “Batch name”, with its own add-and-edit
+     list beside the Diocese list. “House name” is now “Family name”.
+   • The Uploader has no authority over an Administrator, Work Master,
+     Vehicle Master or another Uploader — only over Brothers, Fathers,
+     Non-Teaching Staff and Display Boards. The Admin Console is the
+     Administrator’s room only.
+   • Photos by Roll Number — one page, every face, or drop a whole
+     folder named after the roll numbers.
+   • Google Calendar — one tap to add any event, conference or day’s
+     timetable, and the whole calendar saves as a .ics file.
+   • The Timetable’s three levels: special day → date change → normal
+     week, with half days, cancelled periods and added periods.
+   • Arena Duel 3D has been removed.
+
+────────────────────────────────────────────────────────
+YOUR DATA STILL SURVIVES EVERY REDEPLOY
+   • Batches, batch names, dioceses, the seminary photograph, the class
+     hours, the timetable, conference bookings and requests, and every
+     setting live in the data, not in the code. Replacing these files
+     leaves them untouched.
+   • The service-worker cache is bumped (rooh-v10) so every device picks
+     up the new files the next time it is opened.

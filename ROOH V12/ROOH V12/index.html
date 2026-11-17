@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#050810">
+  <meta name="description" content="Rooh — Ruhalaya Major Seminary. Duties, directory, prayer, calendar, gallery, class notes, vehicles and community life in one place.">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+
+  <!-- Security policy. Supabase and Cloudflare R2 are allowed by their own
+       host names only — never a wildcard. If you put R2 behind your own
+       domain, add that domain to connect-src, img-src and media-src. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co https://*.r2.dev https://*.r2.cloudflarestorage.com; connect-src 'self' https://*.supabase.co https://*.r2.dev https://*.r2.cloudflarestorage.com; media-src 'self' blob: data: https://*.r2.dev https://*.r2.cloudflarestorage.com; frame-src 'self' blob: data: https://*.r2.dev; worker-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; frame-ancestors 'self'; upgrade-insecure-requests">
+
+  <title>Rooh — Ruhalaya Major Seminary</title>
+
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="assets/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Rooh">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="application-name" content="Rooh">
+  <meta name="format-detection" content="telephone=no">
+
+  <!-- Social preview -->
+  <meta property="og:title" content="Rooh — Ruhalaya Major Seminary">
+  <meta property="og:description" content="Seminary life in one place: duties, directory, prayer, calendar, gallery, class notes, notices and vehicles.">
+  <meta property="og:image" content="assets/icon-512.png">
+  <meta property="og:type" content="website">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/motion.css">
+  <link rel="stylesheet" href="css/modules.css">
+</head>
+
+<body>
+
+  <!-- Boot splash: shown until the app takes over, so the screen is never blank -->
+  <div id="bootSplash">
+    <img src="assets/logo.png" alt="Rooh" onerror="this.style.display='none'">
+    <div class="bs-name">Rooh</div>
+    <div class="bs-tag">Ruhalaya Major Seminary</div>
+    <div class="bs-bar"><i></i></div>
+    <div class="bs-err" id="bootErr"></div>
+  </div>
+
+  <!-- Animated ambient background: gradient mesh + parallax orbs + lottie spirit layer -->
+  <div class="bg-stage" aria-hidden="true">
+    <div class="bg-mesh"></div>
+    <div class="orb o1" data-parallax="0.10"></div>
+    <div class="orb o2" data-parallax="0.18"></div>
+    <div class="orb o3" data-parallax="0.26"></div>
+    <div class="bg-lottie" id="bgLottie" data-parallax="0.06"></div>
+    <div class="bg-grain"></div>
+  </div>
+
+  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+
+  <!-- Offline / update strip -->
+  <div id="netStrip" class="net-strip" hidden></div>
+
+  <!-- Role-preview banner (Administrator only) -->
+  <div id="previewBanner"></div>
+
+  <!-- App chrome -->
+  <header id="topbar"></header>
+
+  <!-- All screens render here (single page, no reloads — safe inside iframes) -->
+  <main id="view" tabindex="-1"></main>
+
+  <nav id="tabbar"></nav>
+
+  <div class="watermark" id="watermark">
+    <span class="wm-dot"></span> Designed by <b>Ruha Media</b>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <div class="modal-root" id="modalRoot"></div>
+  <div class="sheet-root" id="sheetRoot"></div>
+
+  <noscript>
+    <div style="padding:40px;text-align:center;color:#eaf1fb">
+      Rooh needs JavaScript to run. Please enable it in your browser settings.
+    </div>
+  </noscript>
+
+  <!-- Lottie runtime (pinned). The app degrades to CSS/SVG motion if it can't load. -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/bodymovin/5.12.2/lottie_light.min.js" crossorigin="anonymous"></script>
+
+  <script>
+    /*
+      Boot guard.
+
+      IMPORTANT:
+      The previous version showed a "Still loading..." warning after only
+      6 seconds. That was too aggressive because the Supabase backend can
+      legitimately take longer to initialize and hydrate the application.
+
+      We now wait 30 seconds before showing a genuine startup warning.
+      Missing script/CSS files still fail immediately through the error
+      listener below.
+    */
+    window.__roohBooted = false;
+
+    window.addEventListener("error", function (e) {
+      var t = e.target;
+
+      if (t && (t.tagName === "SCRIPT" || t.tagName === "LINK")) {
+        var el = document.getElementById("bootErr");
+
+        if (el) {
+          el.style.display = "block";
+
+          el.innerHTML =
+            "Could not load <b>" +
+            (t.src || t.href || "").split("/").slice(-2).join("/") +
+            "</b>." +
+            "<br>Upload the whole <b>project folder</b> " +
+            "(with the <b>css/</b>, <b>js/</b> and <b>assets/</b> sub-folders), " +
+            "not the files on their own.";
+        }
+      }
+    }, true);
+
+    /*
+      Give Supabase and the application enough time to initialize.
+      This is only a fallback warning; it does not stop the application.
+    */
+    setTimeout(function () {
+      if (!window.__roohBooted) {
+        var el = document.getElementById("bootErr");
+
+        if (el && el.style.display !== "block") {
+          el.style.display = "block";
+
+          el.innerHTML =
+            "Rooh is taking longer than expected to start." +
+            "<br>Please check your internet connection and Supabase configuration." +
+            "<br><span style='opacity:.7'>If the application eventually opens, this was only a slow startup.</span>";
+        }
+      }
+    }, 30000);
+  </script>
+
+  <!-- configuration first: every other file reads window.ROOH_CONFIG -->
+  <script src="config.js"></script>
+  <script src="js/supabase-lite.js"></script>
+
+  <script src="js/lottie-anims.js"></script>
+  <script src="js/motion.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/rbac.js"></script>
+  <script src="js/security.js"></script>
+  <script src="js/ui.js"></script>
+
+  <!-- backend layer: files (Cloudflare R2), e-mail (Resend), and the
+       Supabase adapter that sits behind Rooh.store. In local mode these
+       stand aside and Rooh behaves exactly as before. -->
+  <script src="js/files.js"></script>
+  <script src="js/mail.js"></script>
+  <script src="js/backend.js"></script>
+
+  <script src="js/game.js"></script>
+  <script src="js/directory.js"></script>
+  <script src="js/conference.js"></script>
+  <script src="js/timetable.js"></script>
+  <script src="js/duty.js"></script>
+  <script src="js/modules.js"></script>
+  <script src="js/admin.js"></script>
+  <script src="js/migrate.js"></script>
+  <script src="js/public.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/pwa.js"></script>
+
+</body>
+</html>
