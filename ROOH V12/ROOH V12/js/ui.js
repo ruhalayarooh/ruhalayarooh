@@ -13,6 +13,32 @@
 
   const initials = Rooh.util.initials;
 
+  /* ---------------- sanctuary chime (Web Audio API) ---------------- */
+  function playChime() {
+    try {
+      if (localStorage.getItem("rooh_sound_enabled") === "false") return;
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      if (ctx.state === "suspended") ctx.resume();
+      const now = ctx.currentTime;
+      // Gentle harmonic chime (C5 & E5) with soft bell envelope
+      [523.25, 659.25].forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, now + i * 0.08);
+        gain.gain.setValueAtTime(0.0001, now + i * 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.03, now + i * 0.08 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.00001, now + i * 0.08 + 0.85);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + i * 0.08);
+        osc.stop(now + i * 0.08 + 0.9);
+      });
+    } catch (_) {}
+  }
+
   /* ---------------- toast ---------------- */
   let toastTimer = null;
   function toast(msg, type) {
@@ -22,7 +48,10 @@
     t.className = "toast show " + (type || "");
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { t.className = "toast " + (type || ""); }, 2800);
-    if (type === "ok") Motion.haptic(18);
+    if (type === "ok") {
+      Motion.haptic(18);
+      playChime();
+    }
     if (type === "err") Motion.haptic([14, 40, 14]);
   }
 
@@ -137,23 +166,110 @@
       '<div class="sect-title"><span class="bar"></span>' + esc(title) + '</div>' +
       (right || "") + '</div>';
   }
+  /* ---------------- icon library (lightweight, accessible SVGs) ---------------- */
+  const ICONS = {
+    eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>',
+    eyeOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>',
+    bell: '<svg class="ic-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>',
+    calendar: '<svg class="ic-cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>',
+    dove: '<svg class="ic-dove" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a8 8 0 0 0-8 8c0 5 8 12 8 12s8-7 8-12a8 8 0 0 0-8-8zm0 11a3 3 0 1 1 0-6 3 3 0 0 1 0 6z"/></svg>',
+    cross: '<svg class="ic-cross" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M7 8h10"/></svg>',
+    chat: '<svg class="ic-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 21 1.9-5.7a8.5 8.5 0 1 1 3.8 3.8z"/></svg>',
+    clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
+    home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>',
+    duty: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg>',
+    directory: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+    youtube: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>',
+    instagram: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>',
+    facebook: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>',
+    whatsapp: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2m.01 1.67c2.2 0 4.26.86 5.82 2.42a8.225 8.225 0 0 1 2.41 5.83c0 4.54-3.7 8.24-8.24 8.24-1.48 0-2.93-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.196 8.196 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.24-8.24m4.52 11.64c-.25-.13-1.47-.72-1.7-.81-.23-.08-.39-.13-.56.13-.17.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.13-1.06-.39-2.02-1.24-.75-.67-1.25-1.49-1.4-1.74-.14-.25-.02-.39.11-.51.11-.11.25-.29.37-.43.13-.15.17-.25.25-.42.08-.17.04-.31-.02-.44-.06-.13-.56-1.35-.77-1.85-.2-.49-.41-.42-.56-.43h-.48c-.17 0-.44.06-.67.31-.23.25-.88.86-.88 2.1 0 1.24.9 2.44 1.03 2.61.13.17 1.77 2.7 4.29 3.79.6.26 1.07.41 1.43.53.6.19 1.15.16 1.58.1.48-.07 1.47-.6 1.68-1.18.21-.58.21-1.07.15-1.18-.07-.11-.23-.17-.48-.3"/></svg>',
+    telegram: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 0 0-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.12-.31-1.08-.66.02-.18.27-.36.75-.55 2.92-1.27 4.86-2.11 5.83-2.51 2.78-1.16 3.35-1.36 3.73-1.36.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06.01.24 0 .38z"/></svg>',
+    website: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" x2="22" y1="12" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+    close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+    sparkle: '<svg class="ic-sparkle" viewBox="0 0 24 24" fill="currentColor"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3z"/></svg>'
+  };
+
+  function icon(name, cls) {
+    const raw = ICONS[name] || ICONS.dove;
+    if (!cls) return raw;
+    return raw.replace("<svg", '<svg class="' + esc(cls) + '"');
+  }
+
   function back(label, hash) {
     return '<button class="btn btn-sm btn-ghost" data-nav="' + esc(hash) + '" style="margin-bottom:12px">← ' + esc(label) + '</button>';
   }
   function pwField(id, label, ph) {
     return '<div class="field"><label class="lbl" for="' + id + '">' + esc(label) + '</label>' +
-      '<div class="pw-wrap"><input class="input" type="password" id="' + id + '" placeholder="' + esc(ph || "") + '" autocomplete="off">' +
-      '<button class="pw-toggle" type="button" data-pw="' + id + '" aria-label="Show password">👁️</button></div></div>';
+      '<div class="pw-wrap"><input class="input" type="password" id="' + id + '" placeholder="' + esc(ph || "") + '" autocomplete="current-password">' +
+      '<button class="pw-toggle" type="button" data-pw="' + id + '" aria-label="Toggle password visibility">' + icon("eye", "pw-ic-eye") + '</button></div></div>';
   }
   function wirePw(root) {
     (root || document).querySelectorAll("[data-pw]").forEach(b => {
       b.addEventListener("click", () => {
         const i = document.getElementById(b.dataset.pw);
         if (!i) return;
-        i.type = i.type === "password" ? "text" : "password";
-        b.textContent = i.type === "password" ? "👁️" : "🙈";
+        const isPw = i.type === "password";
+        i.type = isPw ? "text" : "password";
+        b.innerHTML = icon(isPw ? "eyeOff" : "eye", isPw ? "pw-ic-off" : "pw-ic-eye");
+        b.setAttribute("aria-label", isPw ? "Hide password" : "Show password");
+        Motion.haptic(10);
       });
     });
+  }
+
+  /* ---------------- toggle switch helper ---------------- */
+  function toggleSwitch(id, checked, label, extraAttrs) {
+    return '<label class="switch-row" for="' + esc(id) + '">' +
+      (label ? '<span class="switch-lbl">' + esc(label) + '</span>' : "") +
+      '<span class="switch">' +
+      '<input type="checkbox" id="' + esc(id) + '" ' + (checked ? "checked" : "") + ' ' + (extraAttrs || "") + '>' +
+      '<span class="switch-slider"></span></span></label>';
+  }
+
+  /* ---------------- social media links renderer ---------------- */
+  function socialBar(cls) {
+    const list = (Rooh.social && Rooh.social.active) ? Rooh.social.active() : [];
+    if (!list.length) return "";
+    return '<div class="social-bar ' + (cls || "") + '" role="navigation" aria-label="Seminary Social Channels">' +
+      list.map(s => {
+        const p = (s.platform || "website").toLowerCase();
+        const ic = ICONS[p] || ICONS.website;
+        const safeUrl = String(s.url || "").replace(/[<>"']/g, "");
+        if (!/^https?:\/\//i.test(safeUrl)) return "";
+        return '<a class="social-icon-btn soc-' + p + '" href="' + esc(safeUrl) + '" target="_blank" rel="noopener noreferrer" aria-label="' + esc(s.label || p) + '" title="' + esc(s.label || p) + '">' +
+          ic + '</a>';
+      }).join("") +
+      '</div>';
+  }
+
+  /* ---------------- authentic spiritual loading view ---------------- */
+  function loader(context, msg) {
+    const titles = {
+      initial: "Ruhalaya Major Seminary",
+      auth: "Verifying Authentication",
+      login: "Entering Sanctuary",
+      data: "Opening House Records"
+    };
+    const subs = {
+      initial: "The Spirit of the Lord fills the whole world",
+      auth: "Validating your credentials and role permissions...",
+      login: "Signing you into Rooh...",
+      data: "Retrieving timetable, duties and seminary updates..."
+    };
+    const title = titles[context] || "Rooh";
+    const sub = msg || subs[context] || "One Spirit · One House";
+    return '<div class="rooh-loader-wrap" role="status" aria-live="polite">' +
+      '<div class="rooh-loader-core">' +
+      '<div class="rooh-glow-aura"></div>' +
+      '<div class="rooh-ring-outer"></div>' +
+      '<div class="rooh-ring-inner"></div>' +
+      '<div class="rooh-emblem"><img src="assets/logo.png" alt="Rooh" class="rooh-logo-pulse"></div>' +
+      '</div>' +
+      '<div class="rooh-loader-title">' + esc(title) + '</div>' +
+      '<div class="rooh-loader-msg">' + esc(sub) + '</div>' +
+      '<div class="rooh-dots"><span></span><span></span><span></span></div>' +
+      '</div>';
   }
   function roleChip(roleId) {
     const r = auth.roleById(roleId);
@@ -393,6 +509,7 @@
     fmtDate, fmtDateLong, fmtTime, fmtMD, isToday, relTime, MONTHS, DOW,
     avatar, empty, sect, back, pwField, wirePw, roleChip, mgmtChips, fmtBirth, wireAddOption,
     pickImage, download, downloadSrc, downloadAll, viewFile, mimeOf, isDataUrl,
-    topbar, tabbar, previewBanner
+    topbar, tabbar, previewBanner,
+    icon, toggleSwitch, socialBar, loader, playChime
   };
 })();

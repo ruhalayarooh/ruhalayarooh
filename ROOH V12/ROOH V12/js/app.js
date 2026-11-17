@@ -81,6 +81,7 @@
   let current = { route: "dashboard", params: [], live: true };
 
   function render(html, opts) {
+    window.__roohBooted = true;
     Motion.destroyLotties();
     if (Rooh.stopLive) Rooh.stopLive();
     view.innerHTML = '<div class="screen">' + html + '</div>';
@@ -337,7 +338,7 @@
   Rooh.stopLive = stopLive;
 
   /* ============================================================
-     LOGIN — one common login for every role
+     LOGIN — one common login for every role (Modernized & Accelerated)
      ============================================================ */
   function showLogin() {
     stopLive();
@@ -346,28 +347,41 @@
     ui.tabbar(null);
     document.getElementById("previewBanner").innerHTML = "";
     Motion.destroyLotties();
+
+    if (Rooh.hideSplash) Rooh.hideSplash();
+
     view.innerHTML =
       '<div class="login-wrap screen" id="loginWrap">' +
-      '<div class="live-stage" id="loginStage" aria-hidden="true"><span class="ls-ring r1"></span><span class="ls-ring r2"></span><span class="ls-ring r3"></span><span class="ls-beam"></span></div>' +
-      '<div class="login-card" data-tilt="7">' +
+      '<div class="live-stage" id="loginStage" aria-hidden="true">' +
+      '<span class="ls-ring r1"></span><span class="ls-ring r2"></span><span class="ls-ring r3"></span><span class="ls-beam"></span>' +
+      '</div>' +
+      '<div class="login-card login-card-modern" data-tilt="6">' +
       '<div class="tilt-inner">' +
       '<div class="live-clock" id="liveClock"><b>--:--</b><span></span></div>' +
-      '<div class="login-logo"><img src="assets/logo.png" alt="Rooh"></div>' +
+      '<div class="login-logo login-logo-halo">' +
+      '<div class="halo-pulse" aria-hidden="true"></div>' +
+      '<img src="assets/logo.png" alt="Rooh" loading="eager">' +
+      '</div>' +
       '<div class="login-title">' + ui.esc(Rooh.t("login.title")) + '</div>' +
       '<div class="login-sub">' + ui.esc(Rooh.t("login.sub")) + '</div>' +
       '<div class="seminary-name"><span class="ln">' + ui.esc(Rooh.t("login.line1")) + '</span><span class="ln">' + ui.esc(Rooh.t("login.line2")) + '</span></div>' +
       '<div class="live-verse in" id="liveVerse">' + ui.esc(LIVE_LINES()[0] || "") + '</div>' +
       '<p class="login-tag">' + ui.esc(Rooh.t("login.tag")) + '</p>' +
-      '<form class="login-form" id="loginForm" autocomplete="off">' +
-      '<div class="field"><label class="lbl" for="username">Username</label>' +
-      '<input class="input" id="username" placeholder="e.g. sebin.sojan" autocapitalize="none" autocomplete="username"></div>' +
-      ui.pwField("password", "Password", "Your password") +
-      '<button class="btn btn-primary btn-block" type="submit">' + ui.esc(Rooh.t("login.submit")) + '</button>' +
+      '<div class="login-err-msg" id="loginErrMsg" style="display:none" role="alert"></div>' +
+      '<form class="login-form login-form-modern" id="loginForm" autocomplete="on">' +
+      '<div class="field field-animated"><label class="lbl" for="username">Username</label>' +
+      '<input class="input input-modern" id="username" placeholder="e.g. sebin.sojan" autocapitalize="none" autocomplete="username" required></div>' +
+      ui.pwField("password", "Password", "Enter your password") +
+      '<button class="btn btn-primary btn-block btn-login-submit" type="submit" id="loginSubmitBtn">' +
+      '<span class="btn-text">' + ui.esc(Rooh.t("login.submit")) + '</span>' +
+      '<span class="btn-spinner" aria-hidden="true"></span>' +
+      '</button>' +
       '</form>' +
       '<div class="login-extra">' +
       '<button class="link-btn" id="forgotBtn">Forgot password?</button>' +
       '<button class="link-btn" id="publicBtn">' + ui.esc(Rooh.t("login.guest")) + '</button>' +
       '</div>' +
+      (ui.socialBar ? ui.socialBar("login-social-bar") : "") +
       '<div class="watermark-block">' + ui.esc(Rooh.t("credits.line")) + ' <b>' + ui.esc(Rooh.t("credits.designer")) + '</b></div>' +
       '</div><div class="tilt-sheen"></div></div></div>';
 
@@ -395,16 +409,59 @@
         okText: "Got it", onOk: ui.closeModal
       });
     });
-    document.getElementById("loginForm").addEventListener("submit", (e) => {
+
+    const form = document.getElementById("loginForm");
+    let isSubmitting = false;
+
+    form.addEventListener("submit", (e) => {
       e.preventDefault();
-      /* signing in is the same for the user; with Supabase behind it the
-         answer simply arrives a moment later, so it is handled either way */
-      const btn = e.target.querySelector('button[type="submit"]');
-      if (btn) { btn.disabled = true; btn.textContent = "Signing in\u2026"; }
-      const release = () => { if (btn) { btn.disabled = false; btn.textContent = Rooh.t("login.submit"); } };
+      if (isSubmitting) return;
+
+      const unInput = document.getElementById("username");
+      const pwInput = document.getElementById("password");
+      const btn = document.getElementById("loginSubmitBtn");
+      const errBox = document.getElementById("loginErrMsg");
+
+      const un = (unInput ? unInput.value : "").trim();
+      const pw = (pwInput ? pwInput.value : "").trim();
+
+      if (!un) {
+        if (errBox) { errBox.textContent = "Please enter your username."; errBox.style.display = "block"; }
+        if (unInput) unInput.focus();
+        return;
+      }
+      if (!pw) {
+        if (errBox) { errBox.textContent = "Please enter your password."; errBox.style.display = "block"; }
+        if (pwInput) pwInput.focus();
+        return;
+      }
+
+      if (errBox) { errBox.style.display = "none"; errBox.textContent = ""; }
+
+      isSubmitting = true;
+      if (btn) {
+        btn.disabled = true;
+        btn.classList.add("is-loading");
+      }
+
+      const release = () => {
+        isSubmitting = false;
+        if (btn) {
+          btn.disabled = false;
+          btn.classList.remove("is-loading");
+        }
+      };
+
       let attempt;
-      try { attempt = Promise.resolve(auth.signIn(document.getElementById("username").value, document.getElementById("password").value)); }
-      catch (err) { release(); ui.toast(err.message, "err"); return; }
+      try {
+        attempt = Promise.resolve(auth.signIn(un, pw));
+      } catch (err) {
+        release();
+        if (errBox) { errBox.textContent = err.message; errBox.style.display = "block"; }
+        ui.toast(err.message, "err");
+        return;
+      }
+
       attempt.then((s) => {
         ui.toast("Welcome, " + s.name.split(" ")[0], "ok");
         setTimeout(() => {
@@ -412,8 +469,12 @@
           if (auth.mustChangePassword()) { showForceChange(); return; }
           nav(auth.effectiveRole() === "viewer" ? "#/board" : "#/dashboard");
           route();
-        }, 420);
-      }).catch((err) => { release(); ui.toast(err.message, "err"); });
+        }, 360);
+      }).catch((err) => {
+        release();
+        if (errBox) { errBox.textContent = err.message; errBox.style.display = "block"; }
+        ui.toast(err.message, "err");
+      });
     });
   }
 
@@ -677,7 +738,11 @@
       '<div class="stack mt-8">' +
       '<label class="check"><input type="checkbox" id="nInApp" ' + (u.notify && u.notify.inApp ? "checked" : "") + '><span>In-app notifications</span></label>' +
       '<label class="check"><input type="checkbox" id="nEmail" ' + (u.notify && u.notify.email ? "checked" : "") + '><span>Email notifications</span></label>' +
-      '<button class="btn" id="nSave">Save preferences</button>' +
+      '<label class="check"><input type="checkbox" id="nChime" ' + (localStorage.getItem("rooh_sound_enabled") !== "false" ? "checked" : "") + '><span>Sanctuary chime (gentle reverent audio feedback)</span></label>' +
+      '<div class="row gap-8">' +
+      '<button class="btn btn-primary" id="nSave">Save preferences</button>' +
+      '<button class="btn btn-ghost" id="nTestChime" type="button">🔔 Test Chime</button>' +
+      '</div>' +
       '</div></div>' +
 
       '<div class="glass card-lg mt-14" data-reveal>' +
@@ -726,8 +791,13 @@
       } catch (e) { ui.toast(e.message, "err"); }
     });
     document.getElementById("nSave").addEventListener("click", () => {
-      users.update(u.id, { notify: { inApp: document.getElementById("nInApp").checked, email: document.getElementById("nEmail").checked } });
+      const chimeOn = document.getElementById("nChime").checked;
+      localStorage.setItem("rooh_sound_enabled", chimeOn ? "true" : "false");
+      users.update(u.id, { notify: { inApp: document.getElementById("nInApp").checked, email: document.getElementById("nEmail").checked, sound: chimeOn } });
       ui.toast("Preferences saved", "ok");
+    });
+    document.getElementById("nTestChime").addEventListener("click", () => {
+      if (ui.playChime) ui.playChime();
     });
     document.querySelectorAll("#themeSeg button").forEach(b => b.addEventListener("click", () => {
       document.documentElement.dataset.theme = b.dataset.t;
@@ -759,15 +829,21 @@
   };
 
   /* ============================================================
-     ABOUT / SEMINARY
+     ABOUT / SEMINARY — Phase 4 Beautiful Public Profile
      ============================================================ */
   Rooh.views.about = function () {
     const S = config.SEMINARY;
-    /* the seminary photograph. It is kept in the settings so it survives
-       every redeploy, and it is shown WHOLE — never cropped — over a
-       soft blurred copy of itself that fills the rest of the frame. */
     const shot = settings.get().aboutPhoto || "";
     const canShot = auth.can("settings.manage") || auth.can("gallery.upload");
+    const canEditContent = auth.can("settings.manage");
+    const T = Rooh.texts;
+
+    const intro = T.get("about.intro");
+    const history = T.get("about.history");
+    const mission = T.get("about.mission");
+    const identity = T.get("about.identity");
+    const rectorMsg = T.get("about.rectorMessage");
+    const rectorNm = T.get("about.rectorName");
 
     render(
       (shot
@@ -783,25 +859,74 @@
             '<span class="tiny faint">It becomes the background of this page — shown in full, never cut.</span></button>'
           : "")) +
 
-      '<section class="hero' + (shot ? ' hero-tight' : '') + '" data-reveal>' +
+      '<section class="hero' + (shot ? ' hero-tight' : '') + ' about-hero-modern" data-reveal>' +
       '<div class="hero-lottie" data-lottie="dove" data-lottie-speed="0.6"></div>' +
-      '<div class="kicker">About</div><h2>' + ui.esc(S.name) + '</h2>' +
+      '<div class="kicker">' + ui.icon("dove", "mr-6") + 'Ruhalaya Major Seminary</div>' +
+      '<h2>' + ui.esc(S.name) + '</h2>' +
       '<p class="greet-sub">' + ui.esc(S.long) + ' · ' + ui.esc(S.place) + '</p>' +
-      '<div class="verse">“' + ui.esc(S.motto) + '”<span class="ref">Rooh</span></div>' +
+      '<div class="verse">“' + ui.esc(S.motto) + '”<span class="ref">Rooh · Formation for the Church</span></div>' +
       '</section>' +
-      (shot && canShot ? '<div class="chips mt-8"><button class="btn btn-sm" id="abAdd">📷 Change photograph</button>' +
-        '<button class="btn btn-sm btn-danger" id="abDel">🗑️ Remove</button></div>' : "") +
-      '<div class="card-grid mt-20">' +
-      [["⛪", "Established", S.established], ["👥", "Community", users.active().filter(u => u.role !== "viewer").length + " members"],
-      ["🏠", "Batch names", config.BATCHNAMES.slice(0, 4).join(" · ")], ["🎓", "Batches", config.BATCHES.join(" · ")],
-      ["✉️", "Email", S.email], ["📞", "Phone", S.phone]].map((r, i) =>
-        '<div class="glass card" data-reveal="zoom" style="--i:' + i + '"><div style="font-size:22px">' + r[0] + '</div>' +
+
+      (canShot ? '<div class="chips mt-8">' +
+        (shot ? '<button class="btn btn-sm" id="abAdd">📷 Change photograph</button><button class="btn btn-sm btn-danger" id="abDel">🗑️ Remove</button>' : "") +
+        (canEditContent ? '<button class="btn btn-sm btn-ghost" data-nav="#/admin">⚙️ Edit Seminary Texts</button>' : "") +
+        '</div>' : "") +
+
+      /* Quick facts stats grid */
+      '<div class="card-grid mt-20" data-reveal>' +
+      [["⛪", "Established", S.established],
+       ["👥", "Community", users.active().filter(u => u.role !== "viewer").length + " members"],
+       ["🏠", "Batches", config.BATCHES.length + " formation batches"],
+       ["🎓", "Dioceses", (config.DIOCESES || []).length + " mission dioceses"],
+       ["✉️", "Email", S.email],
+       ["📞", "Phone", S.phone]].map((r, i) =>
+        '<div class="glass card stat-card-hover" data-reveal="zoom" style="--i:' + i + '"><div style="font-size:22px">' + r[0] + '</div>' +
         '<div class="kicker mt-8">' + ui.esc(r[1]) + '</div>' +
         '<div style="font-weight:700;margin-top:4px">' + ui.esc(r[2]) + '</div></div>').join("") +
       '</div>' +
+
+      /* Narrative content sections */
+      '<div class="about-sections-grid mt-20">' +
+
+      (intro ? '<div class="glass card-lg about-narrative-card" data-reveal="left">' +
+        '<div class="kicker">Introduction</div>' +
+        '<h3 class="about-heading">Heart of Formation</h3>' +
+        '<p class="about-body-text">' + ui.esc(intro) + '</p></div>' : "") +
+
+      (history ? '<div class="glass card-lg about-narrative-card" data-reveal="right">' +
+        '<div class="kicker">Our Journey</div>' +
+        '<h3 class="about-heading">History & Heritage</h3>' +
+        '<p class="about-body-text">' + ui.esc(history) + '</p></div>' : "") +
+
+      (mission ? '<div class="glass card-lg about-narrative-card" data-reveal="left">' +
+        '<div class="kicker">Purpose</div>' +
+        '<h3 class="about-heading">Mission & Vision</h3>' +
+        '<p class="about-body-text">' + ui.esc(mission) + '</p></div>' : "") +
+
+      (identity ? '<div class="glass card-lg about-narrative-card" data-reveal="right">' +
+        '<div class="kicker">Charism</div>' +
+        '<h3 class="about-heading">Identity & Life</h3>' +
+        '<p class="about-body-text">' + ui.esc(identity) + '</p></div>' : "") +
+
+      (rectorMsg ? '<div class="glass card-lg about-narrative-card rector-card" data-reveal="up">' +
+        '<div class="kicker">Superior’s Message</div>' +
+        '<h3 class="about-heading">A Word from the Rector</h3>' +
+        '<blockquote class="rector-quote">“' + ui.esc(rectorMsg) + '”</blockquote>' +
+        '<div class="rector-author">— ' + ui.esc(rectorNm || "Rector") + '</div></div>' : "") +
+
+      '</div>' +
+
+      /* Contact & Social Links */
+      '<div class="glass card-lg mt-20 about-contact-card" data-reveal>' +
+      '<div class="kicker">Connect with Us</div>' +
+      '<h3 class="about-heading">Seminary Social Channels & Address</h3>' +
+      '<p class="muted mt-8" style="line-height:1.7">' + ui.esc(S.address || "Ruhalaya Major Seminary, Ujjain, Madhya Pradesh, India") + '</p>' +
+      '<div class="mt-14">' + ui.socialBar("about-social-bar") + '</div>' +
+      '</div>' +
+
       '<div class="glass card-lg mt-20" data-reveal>' +
-      '<div class="kicker">About this app</div>' +
-      '<p class="muted mt-8" style="line-height:1.8">Rooh brings the whole seminary into one place — the DutyBoard, the member directory, prayer, calendar, gallery, class notes, notices, documents and vehicles — with role based access so everyone sees exactly what belongs to them.</p>' +
+      '<div class="kicker">About this platform</div>' +
+      '<p class="muted mt-8" style="line-height:1.8">Rooh brings the whole seminary into one place — the DutyBoard, member directory, prayer schedules, liturgical calendar, gallery, class notes, notices, documents and vehicles — with role-based access so everyone sees exactly what belongs to them.</p>' +
       '<div class="gold-line"></div>' +
       '<div class="ta-c"><div class="kicker">Design & Development</div>' +
       '<div style="font-family:var(--font-display);font-size:26px;letter-spacing:2px;margin-top:6px">' + ui.esc(Rooh.t("credits.designer")) + '</div>' +
@@ -852,16 +977,33 @@
   };
 
   /* ============================================================
-     BOOT
+     BOOT — Accelerated Initial Render (Fixes 20s Delay)
      ============================================================ */
   function boot() {
-    /* With Supabase as the backend the house data is fetched first, so
-       the app opens on real records and never on an empty screen. In
-       local mode this resolves immediately and nothing changes. */
+    window.__roohBooted = true;
+    const hasSession = !!auth.session();
+
+    /* If no user session is present, open login immediately without waiting for DB */
+    if (!hasSession) {
+      const st = settings.get();
+      document.documentElement.dataset.theme = st.theme || "dark";
+      applyBrand();
+      showLogin();
+      if (Rooh.hideSplash) Rooh.hideSplash();
+      if (Rooh.backend && !Rooh.backend.ready) {
+        Rooh.backend.start().catch(() => {});
+      }
+      return;
+    }
+
+    /* Active session exists: show genuine loading experience while backend synchronizes */
     if (Rooh.backend && !Rooh.backend.ready) {
+      view.innerHTML = ui.loader("data");
+      if (Rooh.hideSplash) Rooh.hideSplash();
       Rooh.backend.start().then(boot, boot);
       return;
     }
+
     const st = settings.get();
     document.documentElement.dataset.theme = st.theme || "dark";
     Motion.mountLotties(document.getElementById("bgLottie").parentElement);
@@ -871,6 +1013,8 @@
     Motion.mountLotties(document.body);
     applyBrand();
 
+    if (Rooh.hideSplash) Rooh.hideSplash();
+
     if (!auth.session()) { showLogin(); return; }
     if (!location.hash || location.hash === "#" || location.hash === "#/") {
       location.replace(auth.isPublic() ? "#/public" : auth.effectiveRole() === "viewer" ? "#/board" : "#/dashboard");
@@ -878,11 +1022,17 @@
     route();
   }
 
-  view.innerHTML = '<div class="center-screen"><div class="login-card ta-c">' +
-    '<div class="login-logo"><img src="assets/logo.png" alt="Rooh"></div>' +
-    '<div class="login-title">Rooh</div><p class="login-tag">Opening the house…</p></div></div>';
-  if (document.readyState === "complete") setTimeout(boot, 60);
-  else window.addEventListener("load", () => setTimeout(boot, 60));
+  /* Rapid DOM readiness boot: don't wait for heavy external images to load before rendering */
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 10));
+  } else {
+    setTimeout(boot, 10);
+  }
+
+  /* Service worker (skipped silently inside sandboxed previews) */
+  if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
+    window.addEventListener("load", () => { navigator.serviceWorker.register("service-worker.js").catch(() => {}); });
+  }
 
   /* Service worker (skipped silently inside sandboxed previews) */
   if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {

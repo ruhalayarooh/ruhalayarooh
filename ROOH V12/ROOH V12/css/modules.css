@@ -691,3 +691,268 @@ table.tbl tr:hover td { background: var(--glass); }
 .lb-actions { position: absolute; bottom: 64px; left: 0; right: 0; display: flex; justify-content: center; gap: 8px; z-index: 2; }
 .link-name { color: var(--gold); font-weight: 800; text-decoration: none; }
 .link-name:active { opacity: .7; }
+
+/* ============================================================
+   MODERN INTERACTIVE CONTROLS & ANIMATION SYSTEM (Phase 2 & 5)
+   ============================================================ */
+
+/* ---------- Toggle Switch ---------- */
+.switch-row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; padding: 10px 12px; border-radius: var(--r-sm);
+  background: var(--glass); border: 1px solid var(--glass-brd);
+  cursor: pointer; user-select: none; transition: background .2s ease, border-color .2s ease;
+}
+.switch-row:hover { background: var(--glass-2); border-color: var(--glass-brd-2); }
+.switch-lbl { font-size: 13.5px; font-weight: 600; color: var(--cream); flex: 1; }
+.switch {
+  position: relative; display: inline-flex; width: 46px; height: 26px;
+  flex-shrink: 0; cursor: pointer;
+}
+.switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+.switch-slider {
+  position: absolute; inset: 0; border-radius: 26px;
+  background: rgba(255, 255, 255, .14); border: 1px solid var(--glass-brd-2);
+  transition: background .25s var(--ease), border-color .25s var(--ease), box-shadow .25s var(--ease);
+}
+.switch-slider::before {
+  content: ""; position: absolute; height: 18px; width: 18px; left: 3px; bottom: 3px;
+  border-radius: 50%; background: #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .45);
+  transition: transform .26s cubic-bezier(0.34, 1.56, 0.64, 1), width .2s ease;
+}
+.switch input:checked + .switch-slider {
+  background: linear-gradient(135deg, #10b981, #059669);
+  border-color: #34d399;
+  box-shadow: 0 0 12px rgba(16, 185, 129, .35);
+}
+.switch input:checked + .switch-slider::before { transform: translateX(20px); }
+.switch:active .switch-slider::before { width: 22px; }
+
+/* ---------- Modern Animated Inputs ---------- */
+.input-modern {
+  border-radius: 12px !important;
+  transition: border-color .25s var(--ease), box-shadow .25s var(--ease), background .25s var(--ease), transform .18s var(--ease) !important;
+}
+.input-modern:focus {
+  border-color: rgba(212, 175, 55, .7) !important;
+  background: rgba(20, 15, 30, .9) !important;
+  box-shadow: 0 0 0 3px rgba(212, 175, 55, .22), 0 0 18px rgba(212, 175, 55, .15) !important;
+  transform: translateY(-1px);
+}
+[data-theme="light"] .input-modern:focus {
+  background: #ffffff !important;
+  box-shadow: 0 0 0 3px rgba(169, 119, 42, .2), 0 0 16px rgba(169, 119, 42, .12) !important;
+}
+
+/* ---------- Password Toggle SVG Button ---------- */
+.pw-wrap { position: relative; }
+.pw-toggle {
+  position: absolute !important; right: 8px; top: 50%; transform: translateY(-50%);
+  width: 36px; height: 36px; border-radius: 8px; border: none; background: transparent;
+  cursor: pointer; display: grid; place-items: center; color: var(--text-dim);
+  padding: 0; margin: 0; z-index: 3; transition: color .2s ease, transform .16s var(--spring);
+}
+.pw-toggle:hover { color: var(--gold); }
+.pw-toggle:active { transform: translateY(-50%) scale(.9); }
+.pw-toggle svg { width: 19px; height: 19px; stroke-width: 2.1; }
+
+/* ---------- Submit Button Loading Spinner ---------- */
+.btn-login-submit { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 700; letter-spacing: .4px; }
+.btn-spinner {
+  display: none; width: 18px; height: 18px; border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, .3); border-top-color: #ffffff;
+  animation: btnSpin .65s linear infinite;
+}
+.btn.is-loading .btn-text { opacity: .7; }
+.btn.is-loading .btn-spinner { display: inline-block; }
+@keyframes btnSpin { to { transform: rotate(360deg); } }
+
+/* ---------- Login Logo Halo & Atmosphere ---------- */
+.login-card-modern {
+  border: 1px solid rgba(212, 175, 55, .25) !important;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .75), 0 0 40px rgba(212, 175, 55, .08) !important;
+}
+.login-logo-halo { position: relative; z-index: 2; }
+.halo-pulse {
+  position: absolute; inset: -14px; border-radius: 46px;
+  background: radial-gradient(circle, rgba(232, 198, 122, .26), transparent 70%);
+  animation: haloBreath 4.5s ease-in-out infinite; pointer-events: none; z-index: -1;
+}
+@keyframes haloBreath {
+  0%, 100% { transform: scale(.92); opacity: .4; }
+  50% { transform: scale(1.08); opacity: .9; }
+}
+
+.login-err-msg {
+  padding: 10px 14px; border-radius: var(--r-sm);
+  background: rgba(239, 68, 68, .15); border: 1px solid rgba(239, 68, 68, .4);
+  color: #fca5a5; font-size: 12.5px; line-height: 1.5; margin-bottom: 12px;
+  animation: fadeIn .2s var(--ease) both;
+}
+
+/* ============================================================
+   SOCIAL MEDIA ICONS (Phase 3)
+   ============================================================ */
+.social-bar {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  flex-wrap: wrap; margin-top: 18px; padding-top: 14px;
+  border-top: 1px solid var(--glass-brd);
+}
+.social-icon-btn {
+  width: 40px; height: 40px; border-radius: 12px;
+  display: grid; place-items: center; text-decoration: none;
+  background: var(--glass); border: 1px solid var(--glass-brd);
+  color: var(--text-dim); transition: transform .22s var(--spring), color .2s ease, border-color .2s ease, background .2s ease, box-shadow .22s ease;
+}
+.social-icon-btn svg { width: 20px; height: 20px; }
+.social-icon-btn:hover {
+  transform: translateY(-2.5px) scale(1.06);
+  color: #ffffff; border-color: var(--glass-brd-2);
+}
+.social-icon-btn:active { transform: translateY(0) scale(.95); }
+
+/* Brand hover themes */
+.social-icon-btn.soc-youtube:hover { background: rgba(255, 0, 0, .2); color: #ff4d4d; border-color: rgba(255, 0, 0, .4); box-shadow: 0 6px 18px rgba(255, 0, 0, .3); }
+.social-icon-btn.soc-instagram:hover { background: rgba(225, 48, 108, .2); color: #f472b6; border-color: rgba(225, 48, 108, .4); box-shadow: 0 6px 18px rgba(225, 48, 108, .3); }
+.social-icon-btn.soc-facebook:hover { background: rgba(24, 119, 242, .2); color: #60a5fa; border-color: rgba(24, 119, 242, .4); box-shadow: 0 6px 18px rgba(24, 119, 242, .3); }
+.social-icon-btn.soc-whatsapp:hover { background: rgba(37, 211, 102, .2); color: #34d399; border-color: rgba(37, 211, 102, .4); box-shadow: 0 6px 18px rgba(37, 211, 102, .3); }
+.social-icon-btn.soc-telegram:hover { background: rgba(0, 136, 204, .2); color: #38bdf8; border-color: rgba(0, 136, 204, .4); box-shadow: 0 6px 18px rgba(0, 136, 204, .3); }
+.social-icon-btn.soc-website:hover { background: rgba(212, 175, 55, .2); color: var(--gold); border-color: rgba(212, 175, 55, .4); box-shadow: 0 6px 18px rgba(212, 175, 55, .3); }
+
+/* ============================================================
+   AUTHENTIC ROOH LOADING EXPERIENCE (Phase 2)
+   ============================================================ */
+.rooh-loader-wrap {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-height: 75dvh; text-align: center; padding: 30px 20px; position: relative; z-index: 2;
+  animation: fadeIn .3s ease both;
+}
+.rooh-loader-core {
+  position: relative; width: 140px; height: 140px; margin-bottom: 22px;
+  display: grid; place-items: center;
+}
+.rooh-glow-aura {
+  position: absolute; inset: -20px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(232, 198, 122, .32), rgba(14, 165, 233, .12), transparent 70%);
+  animation: auraGlow 3.6s ease-in-out infinite alternate; pointer-events: none;
+}
+@keyframes auraGlow {
+  0% { transform: scale(.88); opacity: .45; }
+  100% { transform: scale(1.18); opacity: .9; }
+}
+.rooh-ring-outer {
+  position: absolute; inset: 0; border-radius: 50%;
+  border: 2px dashed rgba(232, 198, 122, .3);
+  animation: ringRotate 16s linear infinite;
+}
+.rooh-ring-inner {
+  position: absolute; inset: 12px; border-radius: 50%;
+  border: 2px solid transparent; border-top-color: var(--gold); border-right-color: rgba(14, 165, 233, .8);
+  animation: ringRotate 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+@keyframes ringRotate {
+  to { transform: rotate(360deg); }
+}
+.rooh-emblem {
+  width: 78px; height: 78px; border-radius: 20px; overflow: hidden;
+  background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, .1), transparent);
+  display: grid; place-items: center; z-index: 2;
+}
+.rooh-logo-pulse {
+  width: 100%; height: 100%; object-fit: contain;
+  animation: logoPulse 2.8s ease-in-out infinite;
+}
+@keyframes logoPulse {
+  0%, 100% { transform: scale(.94); filter: drop-shadow(0 4px 12px rgba(232, 198, 122, .2)); }
+  50% { transform: scale(1.05); filter: drop-shadow(0 8px 24px rgba(232, 198, 122, .55)); }
+}
+.rooh-loader-title {
+  font-family: var(--font-display); font-size: 26px; font-weight: 700;
+  letter-spacing: 1px; color: var(--cream); margin-top: 4px;
+}
+.rooh-loader-msg {
+  font-size: 13px; color: var(--text-dim); max-width: 36ch;
+  line-height: 1.6; margin-top: 6px; font-style: italic;
+}
+.rooh-dots {
+  display: flex; gap: 7px; margin-top: 14px;
+}
+.rooh-dots span {
+  width: 7px; height: 7px; border-radius: 50%; background: var(--gold);
+  animation: dotBlink 1.4s ease-in-out infinite both;
+}
+.rooh-dots span:nth-child(2) { animation-delay: .22s; }
+.rooh-dots span:nth-child(3) { animation-delay: .44s; }
+@keyframes dotBlink {
+  0%, 80%, 100% { opacity: .2; transform: scale(.8); }
+  40% { opacity: 1; transform: scale(1.2); }
+}
+
+/* ============================================================
+   ABOUT SEMINARY PAGE ENHANCEMENTS (Phase 4)
+   ============================================================ */
+.about-hero-modern {
+  border-left: 3px solid var(--gold) !important;
+}
+.about-sections-grid {
+  display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+}
+.about-narrative-card {
+  position: relative; overflow: hidden; padding: 22px !important;
+  transition: transform .22s var(--ease), border-color .22s ease;
+}
+.about-narrative-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--glass-brd-2);
+}
+.about-heading {
+  font-family: var(--font-display); font-size: 22px; font-weight: 700;
+  color: var(--cream); margin-top: 4px; margin-bottom: 10px;
+}
+.about-body-text {
+  color: var(--text-dim); font-size: 13.5px; line-height: 1.75;
+}
+.rector-card {
+  grid-column: 1 / -1;
+  background: linear-gradient(160deg, rgba(35, 24, 52, .75), rgba(14, 9, 24, .75)) !important;
+  border: 1px solid rgba(212, 175, 55, .35) !important;
+}
+.rector-quote {
+  font-family: var(--font-display); font-size: 19px; font-style: italic;
+  color: var(--cream); line-height: 1.7; margin: 12px 0 10px;
+  border-left: 2px solid var(--gold); padding-left: 16px;
+}
+.rector-author {
+  font-size: 12.5px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase;
+  color: var(--gold); margin-top: 6px;
+}
+.stat-card-hover {
+  transition: transform .22s var(--spring), border-color .2s ease;
+}
+.stat-card-hover:hover {
+  transform: translateY(-3px) scale(1.02);
+  border-color: var(--glass-brd-2);
+}
+.about-contact-card {
+  background: linear-gradient(160deg, rgba(20, 26, 42, .65), rgba(8, 12, 22, .65)) !important;
+}
+
+/* ============================================================
+   NOTIFICATION BADGE PULSE (Phase 8)
+   ============================================================ */
+.badge-dot {
+  animation: badgePulse 2.4s ease-in-out infinite;
+}
+@keyframes badgePulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(239, 68, 68, .5); }
+  50% { transform: scale(1.12); box-shadow: 0 0 0 5px rgba(239, 68, 68, 0); }
+}
+
+/* Reduced motion preference */
+@media (prefers-reduced-motion: reduce) {
+  .halo-pulse, .rooh-ring-outer, .rooh-ring-inner, .rooh-logo-pulse,
+  .badge-dot, .rooh-dots span, .btn-spinner {
+    animation: none !important;
+  }
+}

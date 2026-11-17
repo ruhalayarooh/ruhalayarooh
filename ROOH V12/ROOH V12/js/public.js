@@ -1178,9 +1178,11 @@
   };
 
   /* ============================================================
-     ANONYMOUS MESSAGE — open to every member
-     The receiver sees the message and its reference number, never
-     the sender. The Administrator can trace the number back.
+     ANONYMOUS MESSAGE — Privacy-Preserving with Safe Traceability (Phase 6)
+     Three linked references:
+       Sender: SND-XXXXXX (confidential submission receipt)
+       Recipient: RCV-XXXXXX (sees message, never sender)
+       Administrator: ADM-XXXXXX (internal case tracking for audit)
      ============================================================ */
   Rooh.views.anon = function () {
     if (!auth.can("notify.anon")) { ui.toast("You can\u2019t send messages.", "err"); Rooh.nav("#/dashboard"); return; }
@@ -1188,30 +1190,58 @@
     const me = auth.user();
     const picked = new Set();
 
+    /* Load sender's private submission receipts from local storage */
+    let myReceipts = [];
+    try {
+      myReceipts = JSON.parse(localStorage.getItem("rooh_anon_receipts:v1") || "[]");
+    } catch (e) { myReceipts = []; }
+
     Rooh.render(
       ui.back("Notifications", "#/notifications") +
       '<div class="glass card-lg anon-card" data-reveal>' +
-      '<div class="kicker">🎭 Anonymous message</div>' +
+      '<div class="kicker">🎭 Confidential Communication</div>' +
       '<h2 style="font-family:var(--font-display);font-size:24px;margin-top:4px">' + ui.esc(Rooh.t("anon.title")) + '</h2>' +
       '<p class="muted mt-8" style="line-height:1.7">' + ui.esc(Rooh.t("anon.intro")) + '</p>' +
+
+      '<div class="privacy-notice-box mt-14">' +
+      '<div class="kicker" style="color:var(--gold)">🛡️ Three-Tier Privacy & Safety Policy</div>' +
+      '<p class="tiny muted mt-6" style="line-height:1.6">' +
+      '• <b>Recipient:</b> Receives reference <code class="code-sm">RCV-…</code>. Your identity is strictly withheld.<br>' +
+      '• <b>Sender:</b> You receive a unique receipt <code class="code-sm">SND-…</code> to keep record of your note.<br>' +
+      '• <b>Administration:</b> Managed via case number <code class="code-sm">ADM-…</code> in secure audit logs to prevent abusive misuse.' +
+      '</p></div>' +
+
       '<div class="stack mt-14">' +
-      '<div class="field"><label class="lbl">Title *</label><input class="input" id="anT" placeholder="e.g. A word of thanks" maxlength="70"></div>' +
-      '<div class="field"><label class="lbl">Message *</label><textarea class="input" id="anM" style="min-height:120px" maxlength="900" placeholder="Write your message…"></textarea></div>' +
+      '<div class="field"><label class="lbl">Subject / Title *</label><input class="input" id="anT" placeholder="e.g. Constructive feedback or prayer request" maxlength="70"></div>' +
+      '<div class="field"><label class="lbl">Message *</label><textarea class="input" id="anM" style="min-height:120px" maxlength="900" placeholder="Type your message with fraternal charity…"></textarea></div>' +
       '</div></div>' +
 
       '<div class="glass card-lg mt-14" data-reveal><div class="kicker">Who should receive it?</div>' +
-      '<input class="input mt-8" id="anQ" placeholder="🔍 Search a member">' +
+      '<input class="input mt-8" id="anQ" placeholder="🔍 Search seminary members">' +
       '<div class="pick-list mt-8" id="anList" style="max-height:300px;overflow:auto"></div>' +
       '<div class="tiny faint mt-8" id="anCount">Nobody selected yet</div></div>' +
-      '<button class="btn btn-primary btn-block mt-14" id="anSend">🎭 Send anonymously</button>' +
-      '<p class="hint mt-8">' + ui.esc(Rooh.t("anon.warning")) + '</p>');
+      '<button class="btn btn-primary btn-block mt-14" id="anSend">🎭 Submit Confidential Message</button>' +
+      '<p class="hint mt-8">' + ui.esc(Rooh.t("anon.warning")) + '</p>' +
+
+      /* Sender's private submission receipts history */
+      (myReceipts.length ?
+        '<div class="glass card-lg mt-20" data-reveal><div class="row-between">' +
+        '<div class="kicker">My Submission Receipts</div><span class="pill sm">' + myReceipts.length + ' saved</span></div>' +
+        '<div class="stack mt-14">' +
+        myReceipts.slice(0, 10).map((rc, i) =>
+          '<div class="row" style="padding:12px 14px"><div class="row-main">' +
+          '<div><div class="kicker" style="color:var(--gold);font-family:monospace">' + ui.esc(rc.sndCode) + '</div>' +
+          '<div style="font-weight:600;font-size:13.5px;margin-top:2px">' + ui.esc(rc.title || "Message") + '</div>' +
+          '<div class="tiny faint">' + ui.relTime(rc.at) + ' · Sent to ' + (rc.recipientCount || 1) + ' member(s)</div></div></div>' +
+          '<span class="pill sm green">Delivered</span></div>').join("") +
+        '</div></div>' : ""));
 
     const list = users.active().filter(u => u.role !== "viewer" && u.id !== me.id)
       .sort((a, b) => a.name.localeCompare(b.name));
 
     function count() {
       document.getElementById("anCount").textContent =
-        picked.size ? picked.size + " member" + (picked.size === 1 ? "" : "s") + " will receive it" : "Nobody selected yet";
+        picked.size ? picked.size + " member" + (picked.size === 1 ? "" : "s") + " selected" : "Nobody selected yet";
     }
     function draw() {
       const q = (document.getElementById("anQ").value || "").toLowerCase();
@@ -1228,21 +1258,65 @@
     document.getElementById("anQ").addEventListener("input", draw);
     draw(); count();
 
+    let lastSentAt = 0;
     document.getElementById("anSend").addEventListener("click", async () => {
+      const now = Date.now();
+      if (now - lastSentAt < 20000) {
+        ui.toast("Please wait a moment before sending another message.", "err");
+        return;
+      }
       const t = document.getElementById("anT").value.trim();
       const m = document.getElementById("anM").value.trim();
-      if (!t || !m) { ui.toast("Title and message are required.", "err"); return; }
-      if (!picked.size) { ui.toast("Choose at least one member.", "err"); return; }
+      if (!t || !m) { ui.toast("Subject and message are required.", "err"); return; }
+      if (!picked.size) { ui.toast("Choose at least one recipient.", "err"); return; }
+
       if (!await ui.confirmBox({
-        title: "Send anonymously?",
-        message: "Your name will be hidden from the receiver, but the message number is recorded against your account."
+        title: "Send Confidential Message?",
+        message: "Your name will never be shown to the recipient. You will receive an acknowledgment code for your personal records."
       })) return;
+
+      lastSentAt = Date.now();
+      const refs = notifs.genAnonRefs ? notifs.genAnonRefs() : null;
+
       notifs.send({
         recipients: Array.from(picked), title: t, message: m,
-        via: "inapp", anon: true, senderId: me.id, senderName: me.name
+        via: "inapp", anon: true, senderId: me.id, senderName: me.name,
+        refs: refs
       });
-      ui.toast("Sent anonymously · " + notifs.lastCode, "ok");
-      setTimeout(() => Rooh.nav("#/notifications"), 700);
+
+      const sndCode = refs ? refs.snd : notifs.lastCode;
+
+      ui.modal({
+        title: "Message Submitted Confidentially",
+        okText: "Done",
+        actions: true,
+        cancelText: "Copy Reference",
+        body: '<div class="conf-ok"><div class="conf-ok-ic">✅</div>' +
+          '<p class="muted" style="line-height:1.7;margin-top:8px">Your message was securely dispatched to ' + picked.size + ' recipient(s).</p>' +
+          '<div class="glass card mt-14" style="text-align:center;padding:16px">' +
+          '<div class="kicker">Your Confidential Receipt Reference</div>' +
+          '<div style="font-family:monospace;font-size:20px;font-weight:700;color:var(--gold);margin-top:6px;letter-spacing:1.5px">' + ui.esc(sndCode) + '</div>' +
+          '<p class="tiny faint mt-6">Keep this reference if you ever need to identify your submission.</p>' +
+          '</div></div>',
+        onMount: (root) => {
+          const cancelBtn = root.querySelector("[data-close]");
+          if (cancelBtn) {
+            cancelBtn.textContent = "📋 Copy Code";
+            cancelBtn.removeAttribute("data-close");
+            cancelBtn.addEventListener("click", () => {
+              if (navigator.clipboard) {
+                navigator.clipboard.writeText(sndCode).then(() => ui.toast("Receipt code copied", "ok"));
+              } else {
+                ui.toast("Code: " + sndCode, "ok");
+              }
+            });
+          }
+        },
+        onOk: () => {
+          ui.closeModal();
+          Rooh.views.anon();
+        }
+      });
     });
   };
 

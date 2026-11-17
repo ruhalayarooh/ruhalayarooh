@@ -1,6 +1,6 @@
-/* Rooh — Service Worker (network-first so new deploys reach devices instantly,
-   with an offline cache fallback + push notification display). */
-const CACHE = "rooh-v12";
+/* Rooh — Service Worker (Intelligent caching: Stale-While-Revalidate for static assets,
+   Network-first for app shell & config, zero cache for Netlify functions). */
+const CACHE = "rooh-v13";
 const CORE = [
   "index.html", "manifest.json", "config.js",
   "css/base.css", "css/motion.css", "css/modules.css",
@@ -29,16 +29,36 @@ self.addEventListener("fetch", e => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  /* server work is never cached: functions must always be live, or the
-     app could show yesterday's answer */
+
+  /* Serverless functions are never cached */
   if (url.pathname.indexOf("/.netlify/") === 0) return;
-  e.respondWith(
-    fetch(req).then(res => {
-      const copy = res.clone();
-      caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
-      return res;
-    }).catch(() => caches.match(req).then(c => c || caches.match("index.html")))
-  );
+
+  const isHtmlOrConfig = url.pathname === "/" || url.pathname.endsWith("/index.html") || url.pathname.endsWith("/config.js");
+
+  if (isHtmlOrConfig) {
+    /* Network-first for shell and configuration */
+    e.respondWith(
+      fetch(req).then(res => {
+        const copy = res.clone();
+        caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
+        return res;
+      }).catch(() => caches.match(req).then(c => c || caches.match("index.html")))
+    );
+  } else {
+    /* Stale-while-revalidate for CSS, JS, images: instantaneous response */
+    e.respondWith(
+      caches.match(req).then(cached => {
+        const fetchPromise = fetch(req).then(networkRes => {
+          if (networkRes && networkRes.status === 200) {
+            const copy = networkRes.clone();
+            caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
+          }
+          return networkRes;
+        }).catch(() => cached);
+        return cached || fetchPromise;
+      })
+    );
+  }
 });
 
 self.addEventListener("push", e => {

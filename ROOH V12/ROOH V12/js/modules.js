@@ -687,7 +687,9 @@
       '<div class="grid grid-2 mt-14">' +
       '<div class="glass card"><div class="kicker">Email</div><div class="mt-8" style="font-weight:700">' + ui.esc(S.email) + '</div></div>' +
       '<div class="glass card"><div class="kicker">Phone</div><div class="mt-8" style="font-weight:700">' + ui.esc(S.phone) + '</div></div>' +
-      '</div></div>' +
+      '</div>' +
+      (ui.socialBar ? '<div class="mt-14">' + ui.socialBar("guest-social-bar") + '</div>' : "") +
+      '</div>' +
       '<div class="watermark-block" style="padding:60px 0 20px">' + ui.esc(Rooh.t("login.title")) + ' · ' + ui.esc(Rooh.t("credits.line")) + ' <b>' + ui.esc(Rooh.t("credits.designer")) + '</b></div>'
     );
     /* the same live animation as the login screen */

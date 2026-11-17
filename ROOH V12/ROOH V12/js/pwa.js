@@ -15,13 +15,19 @@
     window.__roohBooted = true;
     if (!splash) return;
     splash.classList.add("gone");
-    setTimeout(function () { if (splash && splash.parentNode) splash.parentNode.removeChild(splash); }, 500);
+    setTimeout(function () { if (splash && splash.parentNode) splash.parentNode.removeChild(splash); }, 400);
   }
+  window.Rooh = window.Rooh || {};
+  window.Rooh.hideSplash = hideSplash;
+
   var tries = 0;
   (function waitForApp() {
     var v = document.getElementById("view");
-    if (v && v.innerHTML.length > 400 && window.Rooh && window.Rooh.route) { hideSplash(); return; }
-    if (++tries > 120) { hideSplash(); return; }   // never trap the user behind the splash
+    if (window.__roohBooted || (v && (v.children.length > 0 || v.innerHTML.length > 50) && window.Rooh && window.Rooh.route)) {
+      hideSplash();
+      return;
+    }
+    if (++tries > 30) { hideSplash(); return; }   // fallback safety: maximum 3 seconds
     setTimeout(waitForApp, 100);
   })();
 

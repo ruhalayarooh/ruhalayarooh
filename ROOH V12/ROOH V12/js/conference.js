@@ -363,46 +363,91 @@
   }
 
   /* ============================================================
-     A BROTHER ASKS — the Father answers with a time
+     A BROTHER ASKS — Spiritual Conference, Confession, Meeting (Phase 7)
      ============================================================ */
   function requestModal(me, presetFatherId) {
     const fathers = conference.fathers();
     if (!fathers.length) { ui.toast("There are no Fathers on the roster yet.", "err"); return; }
     ui.modal({
-      title: "Ask for a meeting", okText: "Send the request",
+      title: "Request Appointment with a Father", okText: "Send Request",
       body: '<div class="stack">' +
         '<div class="field"><label class="lbl">Which Father *</label><select class="input" id="rqF">' +
         fathers.map(f => '<option value="' + f.id + '"' + (presetFatherId === f.id ? " selected" : "") + '>Fr. ' + ui.esc(f.name) + '</option>').join("") +
         '</select></div>' +
-        '<div class="field"><label class="lbl">What for *</label><select class="input" id="rqK">' +
-        '<option value="conference">🕯\ufe0f Spiritual Conference</option>' +
-        '<option value="confession">\u271d\ufe0f Confession</option>' +
+        '<div class="field"><label class="lbl">Appointment Category *</label><select class="input" id="rqK">' +
+        '<option value="conference">🕯️ Spiritual Conference</option>' +
+        '<option value="confession">✝️ Confession</option>' +
+        '<option value="meeting">🤝 Meeting with a Father</option>' +
         '</select></div>' +
-        '<div class="field"><label class="lbl">A day that would suit you</label>' +
+        '<div class="grid grid-2">' +
+        '<div class="field"><label class="lbl">Preferred Day</label>' +
         '<input type="date" class="input" id="rqD" min="' + util.todayStr() + '"></div>' +
-        '<div class="field"><label class="lbl">Anything you want to say</label>' +
-        '<textarea class="input" id="rqN" placeholder="optional"></textarea></div>' +
-        '<p class="hint">The Father sees your request and replies with the day, the time and where to come.</p>' +
+        '<div class="field"><label class="lbl">Preferred Time</label>' +
+        '<input type="time" class="input" id="rqT" value="16:00"></div>' +
+        '</div>' +
+        '<div class="field"><label class="lbl" id="rqNoteLbl">Purpose / Topic</label>' +
+        '<textarea class="input" id="rqN" placeholder="Describe the general purpose or topic…"></textarea></div>' +
+        '<p class="hint" id="rqHint">The Father receives an active notification and replies with a confirmed time and parlour location.</p>' +
         '</div>',
+      onMount: (root) => {
+        const selKind = root.querySelector("#rqK");
+        const noteLbl = root.querySelector("#rqNoteLbl");
+        const hint = root.querySelector("#rqHint");
+        const txt = root.querySelector("#rqN");
+        if (selKind) {
+          selKind.addEventListener("change", () => {
+            if (selKind.value === "confession") {
+              noteLbl.textContent = "Optional note (no personal details needed)";
+              txt.placeholder = "e.g. Seeking the Sacrament of Reconciliation";
+              hint.textContent = "For Confession, please do not write personal sins or sensitive matters.";
+            } else if (selKind.value === "meeting") {
+              noteLbl.textContent = "Reason for meeting *";
+              txt.placeholder = "Explain the topic or reason for meeting the Father…";
+              hint.textContent = "The Father will review your meeting request and allocate parlour time.";
+            } else {
+              noteLbl.textContent = "Purpose / Topic";
+              txt.placeholder = "e.g. Spiritual direction, discernment, prayer life";
+              hint.textContent = "The Father sees your request and replies with the day, the time and where to come.";
+            }
+          });
+        }
+      },
       onOk: () => {
         try {
           const fid = document.getElementById("rqF").value;
           const kind = document.getElementById("rqK").value;
+          const prefDate = document.getElementById("rqD").value;
+          const prefTime = document.getElementById("rqT").value;
+          const noteVal = document.getElementById("rqN").value.trim();
+
           const r = conference.request({
             brotherId: me.id, fatherId: fid, kind: kind,
-            preferred: document.getElementById("rqD").value,
-            note: document.getElementById("rqN").value.trim()
+            preferred: prefDate,
+            preferredTime: prefTime,
+            note: noteVal,
+            purpose: noteVal
           });
-          const label = conference.KINDS[kind];
+
+          const label = conference.KINDS[kind] || "Appointment";
+
+          /* Active notification to selected Father */
           tell(fid, "New " + label + " Request",
-            me.name + (me.batch ? " (" + me.batch + ")" : "") + " has asked for a " + label.toLowerCase() +
-            (r.preferred ? ". Suggested day: " + ui.fmtDateLong(r.preferred) : "") + ".",
+            me.name + (me.batch ? " (" + me.batch + ")" : "") + " has requested a " + label.toLowerCase() +
+            (prefDate ? " on " + ui.fmtDateLong(prefDate) : "") +
+            (prefTime ? " around " + ui.fmtTime(prefTime) : "") +
+            (noteVal ? ". Note: “" + noteVal.slice(0, 70) + "”" : "") + ".",
             "Spiritual Conference", "info");
-          tell(me.id, label + " requested",
-            "Your request has gone to " + frName(fid) + ". You will be told the time he gives you.",
+
+          /* Confirmation to Brother */
+          tell(me.id, label + " Request Dispatched",
+            "Your request has gone to " + frName(fid) + ". You will be notified as soon as he responds.",
             "Spiritual Conference", "ok");
+
+          /* Log in Audit */
           audit.log(me.name, "Requested a " + label.toLowerCase() + " with " + frName(fid));
-          ui.closeModal(); ui.toast("Sent \u2014 you will be told the time", "ok");
+
+          ui.closeModal();
+          ui.toast("Request dispatched to Fr. " + nameOf(fid), "ok");
           Rooh.nav("#/conference/mine");
         } catch (e) { ui.toast(e.message, "err"); }
       }
@@ -413,58 +458,130 @@
   function requestsTab(host, me) {
     function draw() {
       const pending = conference.requestsFor(me.id, "pending");
-      const answered = conference.requestsFor(me.id).filter(r => r.status !== "pending").slice(0, 20);
+      const rescheduled = conference.requestsFor(me.id, "rescheduled");
+      const answered = conference.requestsFor(me.id).filter(r => r.status !== "pending" && r.status !== "rescheduled").slice(0, 25);
 
       host.innerHTML =
         ui.sect("Waiting for your answer" + (pending.length ? " · " + pending.length : "")) +
         '<div class="stack" id="rqP">' + (pending.length ? pending.map((r, i) => {
           const u = users.byId(r.brotherId);
+          const kindLbl = conference.KINDS[r.kind] || "Meeting";
           return '<div class="glass card conf-req" data-reveal="left" style="--i:' + (i % 10) + '">' +
-            '<div class="row-main">' + (u ? ui.avatar(u) : '<div class="avatar">🕊\ufe0f</div>') +
+            '<div class="row-main">' + (u ? ui.avatar(u) : '<div class="avatar">🕊️</div>') +
             '<div style="min-width:0"><div class="nm">' + ui.esc(u ? u.name : "Brother") + '</div>' +
-            '<div class="meta">' + (u && u.batch ? ui.esc(u.batch) + ' \u00b7 ' : "") + ui.relTime(r.createdAt) + '</div></div></div>' +
-            '<div class="chips mt-8"><span class="pill sm ' + (r.kind === "confession" ? "rose" : "gold") + '">' +
-            (r.kind === "confession" ? "\u271d\ufe0f Confession" : "🕯\ufe0f Spiritual Conference") + '</span>' +
-            (r.preferred ? '<span class="pill sm">Suggested ' + ui.fmtDate(r.preferred) + '</span>' : "") + '</div>' +
-            (r.note ? '<p class="muted tiny mt-8" style="line-height:1.6">\u201c' + ui.esc(r.note) + '\u201d</p>' : "") +
+            '<div class="meta">' + (u && u.batch ? ui.esc(u.batch) + ' · ' : "") + ui.relTime(r.createdAt) + '</div></div></div>' +
+            '<div class="chips mt-8"><span class="pill sm ' + (r.kind === "confession" ? "rose" : r.kind === "meeting" ? "blue" : "gold") + '">' +
+            ui.esc(kindLbl) + '</span>' +
+            (r.preferred ? '<span class="pill sm">Preferred ' + ui.fmtDate(r.preferred) + (r.preferredTime ? " " + ui.fmtTime(r.preferredTime) : "") + '</span>' : "") + '</div>' +
+            (r.note ? '<p class="muted tiny mt-8" style="line-height:1.6">“' + ui.esc(r.note) + '”</p>' : "") +
             '<div class="row-actions mt-8">' +
             '<button class="btn btn-sm btn-primary" data-ap="' + r.id + '">Give a time</button>' +
+            '<button class="btn btn-sm btn-ghost" data-rs="' + r.id + '">Suggest another time</button>' +
             '<button class="btn btn-sm btn-danger" data-dc="' + r.id + '">Not now</button>' +
             '</div></div>';
-        }).join("") : ui.empty("\u2705", "Nothing waiting", "Every request has been answered.")) + '</div>' +
+        }).join("") : ui.empty("✅", "Nothing waiting", "Every request has been answered.")) + '</div>' +
 
-        (answered.length ? ui.sect("Answered") + '<div class="stack">' + answered.map((r, i) => {
+        (rescheduled.length ? ui.sect("Reschedule Proposed") + '<div class="stack">' + rescheduled.map((r, i) => {
           const u = users.byId(r.brotherId);
+          return '<div class="glass card" data-reveal="left" style="--i:' + i + '">' +
+            '<div class="row-between"><div>' +
+            '<div class="kicker">Proposed to ' + ui.esc(u ? u.name : "Brother") + '</div>' +
+            '<div class="conf-time">' + ui.fmtDate(r.rescheduledDate || r.date) + ' · ' + ui.fmtTime(r.rescheduledStart || r.start) + '</div>' +
+            (r.reply ? '<div class="muted tiny mt-6">“' + ui.esc(r.reply) + '”</div>' : "") +
+            '</div><span class="pill sm amber">Waiting for Brother</span></div>' +
+            '</div>';
+        }).join("") + '</div>' : "") +
+
+        (answered.length ? ui.sect("Handled Appointments") + '<div class="stack">' + answered.map((r, i) => {
+          const u = users.byId(r.brotherId);
+          const st = r.status;
+          const isDone = st === "completed";
+          const isOk = st === "approved";
+          const isNo = st === "declined" || st === "rejected";
           return '<div class="row" data-reveal="left" style="--i:' + (i % 12) + '">' +
-            '<div class="row-main"><div class="avatar">' + (r.status === "approved" ? "\u2705" : r.status === "declined" ? "\u2716\ufe0f" : "\u21a9\ufe0f") + '</div>' +
+            '<div class="row-main"><div class="avatar">' + (isDone ? "🎓" : isOk ? "✅" : isNo ? "✖️" : "↩️") + '</div>' +
             '<div style="min-width:0"><div class="nm">' + ui.esc(u ? u.name : "Brother") + '</div>' +
             '<div class="meta">' + ui.esc(conference.KINDS[r.kind] || "") +
-            (r.status === "approved" ? ' \u00b7 ' + ui.fmtDate(r.date) + ' ' + ui.fmtTime(r.start) : "") + '</div></div></div>' +
-            '<span class="pill sm ' + (r.status === "approved" ? "green" : "rose") + '">' +
-            (r.status === "approved" ? "Given a time" : r.status === "declined" ? "Not now" : "Withdrawn") + '</span></div>';
+            (isOk ? ' · ' + ui.fmtDate(r.date) + ' ' + ui.fmtTime(r.start) : "") + '</div></div></div>' +
+            '<div class="row-actions">' +
+            (isOk ? '<button class="btn btn-sm btn-primary" data-done="' + r.id + '">Mark Completed</button>' : "") +
+            '<span class="pill sm ' + (isDone ? "green" : isOk ? "blue" : "rose") + '">' +
+            (isDone ? "Completed" : isOk ? "Scheduled" : isNo ? "Not now" : "Withdrawn") + '</span></div></div>';
         }).join("") + '</div>' : "");
 
       host.querySelectorAll("[data-ap]").forEach(b => b.addEventListener("click", () => approveModal(b.dataset.ap, me, draw)));
+      host.querySelectorAll("[data-rs]").forEach(b => b.addEventListener("click", () => rescheduleModal(b.dataset.rs, me, draw)));
+      host.querySelectorAll("[data-done]").forEach(b => b.addEventListener("click", () => {
+        const r = Rooh.confReq.byId(b.dataset.done);
+        if (!r) return;
+        conference.complete(r.id);
+        tell(r.brotherId, "Appointment Completed",
+          "Your appointment with " + frName(me.id) + " on " + ui.fmtDate(r.date) + " has been marked completed.",
+          "Spiritual Conference", "ok");
+        ui.toast("Marked completed", "ok");
+        draw();
+      }));
+
       host.querySelectorAll("[data-dc]").forEach(b => b.addEventListener("click", () => {
         const r = Rooh.confReq.byId(b.dataset.dc);
         ui.modal({
-          title: "Not just now", subtitle: nameOf(r.brotherId), okText: "Send the reply", danger: true,
-          body: '<div class="field"><label class="lbl">A word to the Brother</label>' +
-            '<textarea class="input" id="dcR" placeholder="e.g. I am away this week \u2014 please ask again on Monday."></textarea></div>',
+          title: "Decline appointment", subtitle: nameOf(r.brotherId), okText: "Send reply", danger: true,
+          body: '<div class="field"><label class="lbl">Reason / Word to the Brother</label>' +
+            '<textarea class="input" id="dcR" placeholder="e.g. I am away for seminary duties this week — please request again next week."></textarea></div>',
           onOk: () => {
             const reply = document.getElementById("dcR").value.trim();
             conference.decline(r.id, reply);
             tell(r.brotherId, "Your request could not be taken now",
               frName(me.id) + " cannot take your " + (conference.KINDS[r.kind] || "").toLowerCase() +
-              " just now." + (reply ? " \u201c" + reply + "\u201d" : ""), "Spiritual Conference", "err");
+              " just now." + (reply ? " “" + reply + "”" : ""), "Spiritual Conference", "err");
             audit.log(me.name, "Declined a request from " + nameOf(r.brotherId));
-            ui.closeModal(); ui.toast("The Brother has been told", "ok"); draw();
+            ui.closeModal(); ui.toast("The Brother has been informed", "ok"); draw();
           }
         });
       }));
       Motion.mount(host);
     }
     draw();
+  }
+
+  /** Father proposes a new date and time */
+  function rescheduleModal(reqId, me, after) {
+    const r = Rooh.confReq.byId(reqId);
+    if (!r) return;
+    const u = users.byId(r.brotherId);
+    ui.modal({
+      title: "Suggest Another Time", subtitle: (u ? u.name : "Brother") + " · " + (conference.KINDS[r.kind] || ""),
+      okText: "Send New Time",
+      body: '<div class="stack">' +
+        '<p class="muted tiny" style="line-height:1.6">Propose an alternative day and parlour time that suits your schedule.</p>' +
+        '<div class="field"><label class="lbl">Alternative Day *</label><input type="date" class="input" id="rsD" min="' + util.todayStr() + '" value="' + util.todayStr() + '"></div>' +
+        '<div class="grid grid-2">' +
+        '<div class="field"><label class="lbl">Start Time *</label><input type="time" class="input" id="rsS" value="16:30"></div>' +
+        '<div class="field"><label class="lbl">End Time</label><input type="time" class="input" id="rsE" value="17:00"></div>' +
+        '</div>' +
+        '<div class="field"><label class="lbl">Parlour / Meeting Place</label><input class="input" id="rsP" placeholder="e.g. Parlour 1 / Spiritual Direction Room"></div>' +
+        '<div class="field"><label class="lbl">Note to Brother</label><input class="input" id="rsR" placeholder="e.g. I was occupied on your preferred day; does this time suit you?"></div>' +
+        '</div>',
+      onOk: () => {
+        try {
+          const d = document.getElementById("rsD").value;
+          const s = document.getElementById("rsS").value;
+          const e = document.getElementById("rsE").value;
+          const p = document.getElementById("rsP").value.trim();
+          const note = document.getElementById("rsR").value.trim();
+          if (!d || !s) { ui.toast("Date and time are required.", "err"); return; }
+
+          conference.reschedule(reqId, { date: d, start: s, end: e, place: p, reply: note });
+          tell(r.brotherId, "Alternative Time Suggested by " + frName(me.id),
+            frName(me.id) + " suggested meeting on " + ui.fmtDateLong(d) + " at " + ui.fmtTime(s) +
+            (p ? " (" + p + ")" : "") + (note ? ". Note: “" + note + "”" : ""),
+            "Spiritual Conference", "info");
+          audit.log(me.name, "Proposed reschedule for " + nameOf(r.brotherId));
+          ui.closeModal(); ui.toast("Reschedule proposed to Brother", "ok");
+          if (after) after();
+        } catch (err) { ui.toast(err.message, "err"); }
+      }
+    });
   }
 
   /** the Father names the day, the time and the place */
@@ -479,10 +596,10 @@
         (r.note ? '<p class="muted tiny" style="line-height:1.6">\u201c' + ui.esc(r.note) + '\u201d</p>' : "") +
         '<div class="field"><label class="lbl">Day *</label><input type="date" class="input" id="apD" min="' + util.todayStr() + '" value="' + ui.esc(r.preferred || util.todayStr()) + '"></div>' +
         '<div class="grid grid-2">' +
-        '<div class="field"><label class="lbl">Come at *</label><input type="time" class="input" id="apS" value="16:00"></div>' +
-        '<div class="field"><label class="lbl">Until</label><input type="time" class="input" id="apE" value="16:20"></div>' +
+        '<div class="field"><label class="lbl">Come at *</label><input type="time" class="input" id="apS" value="' + ui.esc(r.preferredTime || "16:00") + '"></div>' +
+        '<div class="field"><label class="lbl">Until</label><input type="time" class="input" id="apE" value="16:30"></div>' +
         '</div>' +
-        '<div class="field"><label class="lbl">Where</label><input class="input" id="apP" placeholder="e.g. Parlour 2"></div>' +
+        '<div class="field"><label class="lbl">Where</label><input class="input" id="apP" placeholder="e.g. Parlour 2 / Office"></div>' +
         '<div class="field"><label class="lbl">A word to the Brother</label><input class="input" id="apR" placeholder="optional"></div>' +
         '</div>',
       onOk: () => {
@@ -495,13 +612,12 @@
             reply: document.getElementById("apR").value.trim()
           };
           conference.approve(r.id, when);
-          const label = conference.KINDS[r.kind] || "Meeting";
-          tell(r.brotherId, "Your " + label + " is confirmed",
-            frName(me.id) + " will see you on " + ui.fmtDateLong(when.date) + " at " + ui.fmtTime(when.start) +
-            (when.place ? ", at " + when.place : "") + "." + (when.reply ? " \u201c" + when.reply + "\u201d" : ""),
+          tell(r.brotherId, "Your " + (conference.KINDS[r.kind] || "meeting") + " is confirmed",
+            frName(me.id) + " has set your time: " + ui.fmtDateLong(when.date) + " at " + ui.fmtTime(when.start) +
+            (when.place ? " (" + when.place + ")" : "") + "." + (when.reply ? " \u201c" + when.reply + "\u201d" : ""),
             "Spiritual Conference", "ok");
-          audit.log(me.name, "Gave " + nameOf(r.brotherId) + " a time on " + when.date);
-          ui.closeModal(); ui.toast("Confirmed \u2014 the Brother has been told", "ok");
+          audit.log(me.name, "Gave a time to " + nameOf(r.brotherId) + " for " + when.date);
+          ui.closeModal(); ui.toast("Confirmed — the Brother has been told", "ok");
           if (after) after();
         } catch (e) { ui.toast(e.message, "err"); }
       }
@@ -515,6 +631,7 @@
     const bookings = asFather ? conference.forFather(me.id, false) : conference.forBrother(me.id, false);
     const approved = conference.approvedUpcoming(me.id, asFather);
     const pending = asFather ? [] : conference.requestsBy(me.id, "pending");
+    const rescheduled = asFather ? [] : conference.requestsBy(me.id, "rescheduled");
 
     const gLink = (title, date, s, e, place) => gcal.link({
       title: title, date: date, start: s, end: e || s, place: place, details: "Booked through Rooh."
@@ -523,6 +640,19 @@
     host.innerHTML =
       (asFather ? "" : '<button class="btn btn-primary btn-block" id="cfAsk2">🙏 Ask a Father for a meeting</button>') +
 
+      /* --- Father proposed another time (rescheduled) --- */
+      (rescheduled.length ? ui.sect("Alternative Time Suggested by Father") + '<div class="stack">' + rescheduled.map((r, i) =>
+        '<div class="glass card conf-wait" data-reveal="left" style="--i:' + i + ';border-left:3px solid var(--gold)">' +
+        '<div class="row-between"><div>' +
+        '<div class="kicker">' + ui.esc(conference.KINDS[r.kind] || "") + ' · ' + ui.esc(frName(r.fatherId)) + '</div>' +
+        '<div class="conf-time" style="color:var(--gold)">' + ui.fmtDateLong(r.rescheduledDate || r.date) + ' at ' + ui.fmtTime(r.rescheduledStart || r.start) + '</div>' +
+        '<div class="muted tiny mt-6">' + (r.rescheduledPlace ? '📍 ' + ui.esc(r.rescheduledPlace) + ' · ' : '') + (r.reply ? '“' + ui.esc(r.reply) + '”' : "Please confirm if this time suits you.") + '</div>' +
+        '</div><span class="pill amber sm">Action Needed</span></div>' +
+        '<div class="row-actions mt-8">' +
+        '<button class="btn btn-sm btn-primary" data-accept-rs="' + r.id + '">Accept this time</button>' +
+        '<button class="btn btn-sm btn-danger" data-wd="' + r.id + '">Decline / Cancel</button>' +
+        '</div></div>').join("") + '</div>' : "") +
+
       /* --- still waiting for the Father to give a time --- */
       (pending.length ? ui.sect("Waiting for a time") + '<div class="stack">' + pending.map((r, i) =>
         '<div class="glass card conf-wait" data-reveal="left" style="--i:' + (i % 10) + '">' +
@@ -530,7 +660,7 @@
         '<div class="kicker">' + ui.esc(conference.KINDS[r.kind] || "") + '</div>' +
         '<div class="conf-time">' + ui.esc(frName(r.fatherId)) + '</div>' +
         '<div class="muted tiny mt-8">Asked ' + ui.relTime(r.createdAt) +
-        (r.preferred ? ' \u00b7 you suggested ' + ui.fmtDate(r.preferred) : "") + '</div></div>' +
+        (r.preferred ? ' · you suggested ' + ui.fmtDate(r.preferred) : "") + '</div></div>' +
         '<span class="pill amber sm">Waiting</span></div>' +
         '<div class="row-actions mt-8"><button class="btn btn-sm btn-danger" data-wd="' + r.id + '">Withdraw</button></div>' +
         '</div>').join("") + '</div>' : "") +

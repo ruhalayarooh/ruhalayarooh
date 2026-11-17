@@ -23,7 +23,7 @@
       '</section>' +
 
       '<div class="tabs mt-20" id="admTabs" data-reveal>' +
-      [["people", "Accounts"], ["roles", "Roles"], ["content", "Content"], ["messages", "Messages"], ["sys", "System"], ["backend", "Backend"], ["audit", "Audit Log"]].map(t =>
+      [["people", "Accounts"], ["roles", "Roles"], ["social", "Social Media"], ["content", "Content"], ["messages", "Messages"], ["sys", "System"], ["backend", "Backend"], ["audit", "Audit Log"]].map(t =>
         '<button class="tab-chip ' + (tab === t[0] ? "active" : "") + '" data-t="' + t[0] + '">' + t[1] + '</button>'
       ).join("") + '</div>' +
 
@@ -37,6 +37,7 @@
     const host = document.getElementById("admBody");
     if (tab === "people") renderPeople(host);
     if (tab === "roles") renderRoles(host);
+    if (tab === "social") renderSocial(host);
     if (tab === "content") renderContent(host);
     if (tab === "messages") renderMessages(host);
     if (tab === "sys") renderSys(host);
@@ -184,6 +185,178 @@
     });
   }
 
+  /* ---------------- social media channels ---------------- */
+  function renderSocial(host) {
+    const list = (Rooh.social ? Rooh.social.all() : []).slice().sort((a, b) => (a.order || 0) - (b.order || 0));
+
+    host.innerHTML =
+      '<div class="glass card-lg" data-reveal><div class="row-between">' +
+      '<div><div class="kicker">Seminary Social Channels</div>' +
+      '<p class="muted mt-8" style="line-height:1.7">Manage public links and channels shown on the login screen, about seminary page and visitor view. Administrators can add, edit, reorder, toggle or remove any channel.</p></div>' +
+      '<button class="btn btn-primary" id="socAdd">＋ Add Platform</button>' +
+      '</div>' +
+      '<div class="mt-14 p-12 glass round" style="background:rgba(255,255,255,0.02)">' +
+      '<div class="tiny faint mb-8">Live preview (how buttons appear to visitors):</div>' +
+      (ui.socialBar ? ui.socialBar() : '<div class="faint tiny">No active links</div>') +
+      '</div>' +
+      '</div>' +
+      '<div class="table-wrapper mt-14" data-reveal><table class="tbl">' +
+      '<tr><th style="width:70px">Icon</th><th>Platform & Label</th><th>Destination URL</th><th style="width:90px">Order</th><th style="width:100px">Visible</th><th style="text-align:right">Actions</th></tr>' +
+      '<tbody id="socList"></tbody></table></div>';
+
+    function draw() {
+      const tbody = document.getElementById("socList");
+      if (!tbody) return;
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center p-20 faint">No social media links configured yet. Click "＋ Add Platform" to create one.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = list.map((s, idx) => {
+        const iconSvg = ui.svg ? (ui.svg[s.platform] || ui.svg.website) : "🔗";
+        return '<tr data-sid="' + s.id + '">' +
+          '<td><div class="social-icon-btn active" data-platform="' + ui.esc(s.platform || "website") + '" style="width:36px;height:36px;margin:0 auto">' + iconSvg + '</div></td>' +
+          '<td><div style="font-weight:700">' + ui.esc(s.label || s.platform) + '</div><div class="tiny faint">' + ui.esc(s.platform || "custom") + '</div></td>' +
+          '<td><a href="' + ui.esc(s.url) + '" target="_blank" rel="noopener noreferrer" class="clip muted tiny" style="max-width:260px;display:inline-block">' + ui.esc(s.url || "—") + '</a></td>' +
+          '<td><div class="row gap-4"><button class="btn btn-sm btn-ghost soc-up" data-id="' + s.id + '" ' + (idx === 0 ? "disabled" : "") + ' title="Move Up">▲</button><span class="tiny">' + (s.order || (idx + 1)) + '</span><button class="btn btn-sm btn-ghost soc-down" data-id="' + s.id + '" ' + (idx === list.length - 1 ? "disabled" : "") + ' title="Move Down">▼</button></div></td>' +
+          '<td>' + (ui.toggleSwitch ? ui.toggleSwitch(s.id + "_vis", s.enabled !== false, { class: "soc-tog", dataId: s.id }) : '<input type="checkbox" ' + (s.enabled !== false ? "checked" : "") + ' class="soc-tog" data-id="' + s.id + '">') + '</td>' +
+          '<td style="text-align:right"><button class="btn btn-sm soc-edit" data-id="' + s.id + '">Edit</button> <button class="btn btn-sm btn-danger soc-del" data-id="' + s.id + '">Delete</button></td>' +
+          '</tr>';
+      }).join("");
+
+      // Toggle switches
+      tbody.querySelectorAll(".soc-tog input, input.soc-tog").forEach(inp => {
+        inp.addEventListener("change", () => {
+          const sid = inp.dataset.id || (inp.closest(".soc-tog") ? inp.closest(".soc-tog").dataset.id : null);
+          if (!sid) return;
+          const val = inp.checked;
+          Rooh.social.update(sid, { enabled: val });
+          audit.log(auth.user().name, "Toggled social link visibility: " + sid + " -> " + val);
+          ui.toast("Visibility updated", "ok");
+          renderSocial(host);
+        });
+      });
+
+      // Move Up
+      tbody.querySelectorAll(".soc-up").forEach(b => b.addEventListener("click", () => {
+        const sid = b.dataset.id;
+        const i = list.findIndex(x => x.id === sid);
+        if (i > 0) {
+          const temp = list[i].order || (i + 1);
+          list[i].order = list[i - 1].order || i;
+          list[i - 1].order = temp;
+          const swap = list[i]; list[i] = list[i - 1]; list[i - 1] = swap;
+          Rooh.social.save(list);
+          audit.log(auth.user().name, "Reordered social media links");
+          renderSocial(host);
+        }
+      }));
+
+      // Move Down
+      tbody.querySelectorAll(".soc-down").forEach(b => b.addEventListener("click", () => {
+        const sid = b.dataset.id;
+        const i = list.findIndex(x => x.id === sid);
+        if (i < list.length - 1) {
+          const temp = list[i].order || (i + 1);
+          list[i].order = list[i + 1].order || (i + 2);
+          list[i + 1].order = temp;
+          const swap = list[i]; list[i] = list[i + 1]; list[i + 1] = swap;
+          Rooh.social.save(list);
+          audit.log(auth.user().name, "Reordered social media links");
+          renderSocial(host);
+        }
+      }));
+
+      // Edit
+      tbody.querySelectorAll(".soc-edit").forEach(b => b.addEventListener("click", () => {
+        const item = list.find(x => x.id === b.dataset.id);
+        if (item) socialModal(item);
+      }));
+
+      // Delete
+      tbody.querySelectorAll(".soc-del").forEach(b => b.addEventListener("click", async () => {
+        const item = list.find(x => x.id === b.dataset.id);
+        if (!item) return;
+        if (!await ui.confirmBox({ title: "Remove social link?", message: "Remove " + (item.label || item.platform) + " from public display?", danger: true })) return;
+        Rooh.social.remove(item.id);
+        audit.log(auth.user().name, "Removed social link: " + (item.label || item.platform));
+        ui.toast("Social link removed", "ok");
+        renderSocial(host);
+      }));
+    }
+
+    document.getElementById("socAdd").addEventListener("click", () => socialModal(null));
+    draw();
+  }
+
+  function socialModal(item) {
+    const isEdit = !!item;
+    const platforms = [
+      { id: "youtube", label: "YouTube" },
+      { id: "instagram", label: "Instagram" },
+      { id: "facebook", label: "Facebook" },
+      { id: "whatsapp", label: "WhatsApp" },
+      { id: "telegram", label: "Telegram" },
+      { id: "website", label: "Website / Webpage" },
+      { id: "custom", label: "Custom Link" }
+    ];
+
+    ui.modal({
+      title: isEdit ? "Edit Social Media Channel" : "Add Social Media Channel",
+      subtitle: "Seminary Public Presence",
+      body: '<div class="stack">' +
+        '<div class="field"><label class="lbl">Platform *</label>' +
+        '<select class="input" id="smPlatform">' +
+        platforms.map(p => '<option value="' + p.id + '" ' + (item && item.platform === p.id ? "selected" : "") + '>' + p.label + '</option>').join("") +
+        '</select></div>' +
+        '<div class="field"><label class="lbl">Display Label *</label>' +
+        '<input class="input" id="smLabel" value="' + ui.esc(item ? item.label : "YouTube") + '" placeholder="e.g. Ruhalaya Official"></div>' +
+        '<div class="field"><label class="lbl">URL *</label>' +
+        '<input class="input" id="smUrl" value="' + ui.esc(item ? item.url : "") + '" placeholder="https://..." autocapitalize="none">' +
+        '<p class="tiny faint mt-4">Must start with https://, http://, or https://wa.me/</p></div>' +
+        '<div class="field"><label class="lbl">Display Order</label>' +
+        '<input class="input" type="number" id="smOrder" value="' + (item ? (item.order || 1) : 10) + '" min="1" max="99"></div>' +
+        '<div class="field mt-8"><label class="check"><input type="checkbox" id="smEnabled" ' + (!item || item.enabled !== false ? "checked" : "") + '><span>Show publicly on login, about & guest pages</span></label></div>' +
+        '</div>',
+      onMount: (r) => {
+        const platSelect = r.querySelector("#smPlatform");
+        const labelInp = r.querySelector("#smLabel");
+        platSelect.addEventListener("change", () => {
+          if (!isEdit && (!labelInp.value || platforms.some(p => p.label === labelInp.value))) {
+            const found = platforms.find(p => p.id === platSelect.value);
+            if (found) labelInp.value = found.label;
+          }
+        });
+      },
+      onOk: () => {
+        const platform = document.getElementById("smPlatform").value;
+        const label = document.getElementById("smLabel").value.trim();
+        const url = document.getElementById("smUrl").value.trim();
+        const order = parseInt(document.getElementById("smOrder").value, 10) || 1;
+        const enabled = document.getElementById("smEnabled").checked;
+
+        if (!label) { ui.toast("Please enter a display label", "err"); return; }
+        if (!url) { ui.toast("Please enter a destination URL", "err"); return; }
+        if (!/^https?:\/\//i.test(url) && !url.startsWith("mailto:") && !url.startsWith("tel:") && !url.startsWith("https://wa.me/")) {
+          ui.toast("URL must start with http://, https://, or https://wa.me/", "err");
+          return;
+        }
+
+        if (isEdit) {
+          Rooh.social.update(item.id, { platform, label, url, order, enabled });
+          audit.log(auth.user().name, "Updated social link: " + label + " (" + platform + ")");
+          ui.toast("Social channel updated", "ok");
+        } else {
+          Rooh.social.add({ platform, label, url, order, enabled });
+          audit.log(auth.user().name, "Added social link: " + label + " (" + platform + ")");
+          ui.toast("Social channel added", "ok");
+        }
+        ui.closeModal();
+        const host = document.getElementById("admBody");
+        if (host) renderSocial(host);
+      }
+    });
+  }
+
   /* ---------------- content / every word in the app ----------------
      The welcome message, the seminary details, phone numbers, e-mail
      addresses, page headings, descriptions and the greeting lines are
@@ -270,40 +443,171 @@
 
   /* ---------------- anonymous message trace ----------------
      Members can write to one another without their name being
-     shown. Every message carries a number; this is where the
-     Administrator finds out who actually sent it.
+     shown to recipients. Every message carries a three-tier linked
+     reference:
+       SND-XXXXXX: Sender's private receipt (held only by the author)
+       RCV-XXXXXX: Recipient's delivery code (shown in notifications)
+       ADM-XXXXXX: Admin master trace ID (recorded in system audit)
+     This administrator view correlates all codes, preserves accountability,
+     and allows tracking status & follow-up notes.
      ---------------------------------------------------------- */
   function renderMessages(host) {
-    const all = audit.all().filter(a => a.kind === "anon");
+    let filterStatus = "all";
+    const all = audit.all().filter(a =>
+      a.kind === "anon" ||
+      a.kind === "anon_trace" ||
+      (a.code && (a.code.startsWith("ADM-") || a.code.startsWith("SND-") || a.code.startsWith("RCV-") || a.code.startsWith("RM-")))
+    );
+
     host.innerHTML =
-      '<div class="glass card-lg" data-reveal><div class="kicker">🎭 Anonymous message trace</div>' +
-      '<p class="muted mt-8" style="line-height:1.7">Receivers only ever see the message number. Type a number here — or read the list below — to see exactly who wrote it.</p>' +
-      '<div class="row-between mt-14"><input class="input f1" id="mCode" placeholder="🔍 Message number, name or word (e.g. RM-XXXXX-XXXX)"></div>' +
-      '<div class="tiny faint mt-8">' + all.length + ' anonymous message(s) recorded</div></div>' +
+      '<div class="glass card-lg" data-reveal><div class="kicker">Three-Tier Anonymous Message Trace</div>' +
+      '<p class="muted mt-8" style="line-height:1.7">Recipients only see their delivery reference (<span class="code tiny">RCV-</span>). Senders receive a private submission receipt (<span class="code tiny">SND-</span>). The Administrator can search any reference code to look up the true author, update case status, and maintain administrative follow-up notes.</p>' +
+      '<div class="row-between mt-14"><input class="input f1" id="mCode" placeholder="🔍 Search by Code (ADM-, SND-, RCV-, RM-), sender, recipient or keyword..."></div>' +
+      '<div class="chips mt-10" id="mFilters">' +
+      [['all', 'All Messages'], ['delivered', 'Delivered'], ['acknowledged', 'Acknowledged'], ['under_review', 'Under Review'], ['resolved', 'Resolved']].map(f =>
+        '<button class="tab-chip ' + (filterStatus === f[0] ? 'active' : '') + '" data-st="' + f[0] + '">' + f[1] + '</button>'
+      ).join("") +
+      '</div>' +
+      '<div class="tiny faint mt-8">' + all.length + ' anonymous message(s) recorded in audit history</div></div>' +
       '<div class="stack mt-14" id="mList"></div>';
+
+    document.querySelectorAll("#mFilters button").forEach(b => b.addEventListener("click", () => {
+      filterStatus = b.dataset.st;
+      document.querySelectorAll("#mFilters button").forEach(x => x.classList.toggle("active", x.dataset.st === filterStatus));
+      draw();
+    }));
 
     function draw() {
       const q = (document.getElementById("mCode").value || "").trim().toLowerCase();
-      const list = all.filter(a => !q ||
-        (a.code || "").toLowerCase().includes(q) ||
-        (a.senderName || "").toLowerCase().includes(q) ||
-        (a.title || "").toLowerCase().includes(q) ||
-        (a.message || "").toLowerCase().includes(q) ||
-        (a.recipientNames || []).join(" ").toLowerCase().includes(q));
-      document.getElementById("mList").innerHTML = list.slice(0, 80).map((a, i) =>
-        '<div class="glass card anon-trace" data-reveal="left" style="--i:' + (i % 12) + '">' +
-        '<div class="row-between"><span class="msg-id">' + ui.esc(a.code || "—") + '</span>' +
-        '<span class="when tiny faint">' + ui.relTime(a.at) + '</span></div>' +
-        '<div style="font-weight:700;margin-top:8px">' + ui.esc(a.title || "(no title)") + '</div>' +
-        '<div class="muted tiny mt-8" style="line-height:1.6">' + ui.esc(a.message || "") + '</div>' +
-        '<div class="gold-line" style="margin:12px 0"></div>' +
-        '<div class="kv"><span class="k">Really sent by</span><span class="v">' + ui.esc(a.senderName || "Unknown") + '</span></div>' +
-        '<div class="kv"><span class="k">Sent to</span><span class="v clip">' + ui.esc((a.recipientNames || []).join(", ") || (a.recipients || []).length + " member(s)") + '</span></div>' +
-        '<div class="kv"><span class="k">Date</span><span class="v">' + new Date(a.at).toLocaleString() + '</span></div>' +
-        (a.senderId ? '<button class="btn btn-sm mt-8" data-nav="#/directory/' + a.senderId + '">Open the sender’s profile →</button>' : "") +
-        '</div>').join("") || ui.empty("🎭", "No anonymous messages", "Nothing has been sent anonymously yet.");
+      const list = all.filter(a => {
+        const curStatus = a.status || "delivered";
+        if (filterStatus !== "all" && curStatus !== filterStatus) return false;
+        if (!q) return true;
+        return (a.code || "").toLowerCase().includes(q) ||
+          (a.admCode || "").toLowerCase().includes(q) ||
+          (a.sndCode || "").toLowerCase().includes(q) ||
+          (a.rcvCode || "").toLowerCase().includes(q) ||
+          (a.senderName || "").toLowerCase().includes(q) ||
+          (a.title || "").toLowerCase().includes(q) ||
+          (a.message || "").toLowerCase().includes(q) ||
+          (a.recipientNames || []).join(" ").toLowerCase().includes(q) ||
+          curStatus.toLowerCase().includes(q);
+      });
+
+      const stPills = {
+        delivered: '<span class="pill sm">Delivered</span>',
+        received: '<span class="pill sm">Received</span>',
+        acknowledged: '<span class="pill sm blue">Acknowledged</span>',
+        under_review: '<span class="pill sm amber">Under Review</span>',
+        resolved: '<span class="pill sm green">Resolved</span>'
+      };
+
+      document.getElementById("mList").innerHTML = list.slice(0, 80).map((a, i) => {
+        const admCode = a.admCode || a.code || "—";
+        const sndCode = a.sndCode || "—";
+        const rcvCode = a.rcvCode || "—";
+        const curStatus = a.status || "delivered";
+        const notes = Array.isArray(a.notes) ? a.notes : [];
+
+        return '<div class="glass card anon-trace" data-reveal="left" style="--i:' + (i % 12) + ';border-left:3px solid var(--gold)">' +
+          '<div class="row-between flex-wrap gap-8">' +
+          '<div class="row gap-8 flex-wrap">' +
+          '<span class="pill sm gold">Admin Trace: <b>' + ui.esc(admCode) + '</b></span>' +
+          (rcvCode !== "—" ? '<span class="pill sm">Recipient: ' + ui.esc(rcvCode) + '</span>' : '') +
+          (sndCode !== "—" ? '<span class="pill sm">Sender Receipt: ' + ui.esc(sndCode) + '</span>' : '') +
+          '</div>' +
+          '<div class="row gap-8">' +
+          (stPills[curStatus] || '<span class="pill sm">' + ui.esc(curStatus) + '</span>') +
+          '<span class="when tiny faint">' + ui.relTime(a.at) + '</span>' +
+          '</div>' +
+          '</div>' +
+
+          '<div style="font-weight:700;font-size:16px;margin-top:10px">' + ui.esc(a.title || "(no title)") + '</div>' +
+          '<div class="mt-8 p-12 glass round text-preview" style="background:rgba(255,255,255,0.03);white-space:pre-wrap;line-height:1.6">' + ui.esc(a.message || "") + '</div>' +
+
+          '<div class="gold-line" style="margin:12px 0"></div>' +
+          '<div class="grid grid-2 gap-10">' +
+          '<div class="kv"><span class="k">True Sender</span><span class="v" style="font-weight:700;color:var(--gold)">' + ui.esc(a.senderName || "Unknown") + '</span></div>' +
+          '<div class="kv"><span class="k">Sent To</span><span class="v clip">' + ui.esc((a.recipientNames || []).join(", ") || (a.recipients || []).length + " member(s)") + '</span></div>' +
+          '<div class="kv"><span class="k">Dispatched At</span><span class="v">' + new Date(a.at).toLocaleString() + '</span></div>' +
+          '<div class="kv"><span class="k">Case Status</span><span class="v font-bold">' + ui.esc(curStatus.replace("_", " ")) + '</span></div>' +
+          '</div>' +
+
+          // Admin action buttons
+          '<div class="row-between mt-12 pt-8" style="border-top:1px dashed rgba(255,255,255,0.08);gap:8px;flex-wrap:wrap">' +
+          '<div class="row gap-6 flex-wrap">' +
+          (curStatus !== "acknowledged" ? '<button class="btn btn-sm m-st-btn" data-id="' + a.id + '" data-st="acknowledged">Mark Acknowledged</button>' : '') +
+          (curStatus !== "under_review" ? '<button class="btn btn-sm m-st-btn" data-id="' + a.id + '" data-st="under_review">Mark Under Review</button>' : '') +
+          (curStatus !== "resolved" ? '<button class="btn btn-sm btn-primary m-st-btn" data-id="' + a.id + '" data-st="resolved">Mark Resolved</button>' : '') +
+          '</div>' +
+          '<div class="row gap-6">' +
+          '<button class="btn btn-sm m-add-note" data-id="' + a.id + '">＋ Add Case Note</button>' +
+          (a.senderId ? '<button class="btn btn-sm btn-ghost" data-nav="#/directory/' + a.senderId + '">Sender Profile →</button>' : "") +
+          '</div>' +
+          '</div>' +
+
+          // Admin notes thread if present
+          (notes.length ? '<div class="mt-10 p-10 glass round" style="background:rgba(212,175,55,0.05);border:1px solid rgba(212,175,55,0.15)">' +
+            '<div class="tiny kicker mb-6">Administrative Case Notes (' + notes.length + ')</div>' +
+            notes.map(n => '<div class="tiny mt-4 pb-4" style="border-bottom:1px solid rgba(255,255,255,0.05)">' +
+              '<span class="faint">' + new Date(n.at).toLocaleString() + ' by <b>' + ui.esc(n.who || "Admin") + '</b>:</span> ' +
+              '<span>' + ui.esc(n.text || "") + '</span>' +
+              '</div>').join("") +
+            '</div>' : '') +
+
+          '</div>';
+      }).join("") || ui.empty("🎭", "No anonymous messages", "No messages match your search criteria.");
+
+      // Wire status transitions
+      document.querySelectorAll(".m-st-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = btn.dataset.id;
+          const newStatus = btn.dataset.st;
+          const item = all.find(x => x.id === id);
+          if (!item) return;
+          item.status = newStatus;
+          audit.update(id, { status: newStatus });
+          audit.log(auth.user().name, "Updated anonymous message " + (item.admCode || item.code) + " status to " + newStatus);
+          ui.toast("Case status updated to " + newStatus.replace("_", " "), "ok");
+          draw();
+        });
+      });
+
+      // Wire add case note
+      document.querySelectorAll(".m-add-note").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = btn.dataset.id;
+          const item = all.find(x => x.id === id);
+          if (!item) return;
+          ui.modal({
+            title: "Add Case Note",
+            subtitle: "Case " + (item.admCode || item.code),
+            body: '<div class="field"><label class="lbl">Administrative Note</label>' +
+              '<textarea class="input" id="mNoteText" style="min-height:90px" placeholder="Enter confidential follow-up observations or resolution details..."></textarea></div>',
+            onOk: () => {
+              const text = (document.getElementById("mNoteText").value || "").trim();
+              if (!text) return;
+              const notes = Array.isArray(item.notes) ? item.notes.slice() : [];
+              notes.push({ who: auth.user().name, at: Date.now(), text: text });
+              item.notes = notes;
+              audit.update(id, { notes: notes });
+              audit.log(auth.user().name, "Added note to anonymous case " + (item.admCode || item.code));
+              ui.toast("Note recorded", "ok");
+              ui.closeModal();
+              draw();
+            }
+          });
+        });
+      });
+
+      // Wire sender profile navigation
+      document.querySelectorAll("[data-nav]").forEach(b => b.addEventListener("click", () => {
+        Rooh.nav(b.dataset.nav); Rooh.route();
+      }));
+
       Motion.mount(document.getElementById("mList"));
     }
+
     document.getElementById("mCode").addEventListener("input", draw);
     draw();
   }

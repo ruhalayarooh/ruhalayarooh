@@ -924,7 +924,7 @@ Vattapparambil John, cris.james, Deacons, brother, Elyonites`;
   Bookings.forUser = (id) => Bookings.all().filter(b => b.byId === id);
   const Chronicle = simpleCol("chronicle", "ch");
   const Audit = simpleCol("audit", "a");
-  Audit.log = function (who, action) { return Audit.add({ who, action, at: Date.now() }); };
+  Audit.log = function (who, action, extra) { return Audit.add(Object.assign({ who, action, at: Date.now() }, extra || {})); };
 
   const Notifs = simpleCol("notifs", "nt");
   Notifs.forUser = (id) => Notifs.all().filter(n => n.userId === id);
@@ -938,6 +938,17 @@ Vattapparambil John, cris.james, Deacons, brother, Elyonites`;
     gone.forEach(n => Notifs.remove(n.id));
     return gone.length;
   };
+  /* ---------- anonymous reference codes (three-tier linked privacy) ---------- */
+  function genAnonRefs() {
+    const ts = Date.now().toString(36).toUpperCase().slice(-4);
+    const rand = () => Math.random().toString(36).substring(2, 6).toUpperCase();
+    return {
+      snd: "SND-" + ts + "-" + rand(),
+      adm: "ADM-" + ts + "-" + rand(),
+      rcv: "RCV-" + ts + "-" + rand()
+    };
+  }
+
   /** Every message carries a reference number. The receiver sees the
       number but never the sender; the Administrator can look the
       number up in the Admin Console and see exactly who wrote it. */
@@ -947,33 +958,73 @@ Vattapparambil John, cris.james, Deacons, brother, Elyonites`;
     return "RM-" + a + "-" + b;
   }
   Notifs.send = function (opts) {
-    // opts: {recipients:[userId], title, message, by, via, type, anon, senderId}
+    // opts: {recipients:[userId], title, message, by, via, type, anon, senderId, senderName}
     const anon = opts.anon === true;
-    const code = opts.code || msgCode();
+    let refs = null;
+    let code = opts.code;
+
+    if (anon) {
+      refs = opts.refs || genAnonRefs();
+      code = refs.rcv; // The recipient ONLY sees the RCV code, never SND or senderId
+    } else {
+      code = opts.code || msgCode();
+    }
+
     let count = 0;
     (opts.recipients || []).forEach(uidv => {
       Notifs.add({
         /* nothing that identifies an anonymous sender is written on the
-           receiver's copy — only the reference number */
+           receiver's copy — only the safe recipient reference number */
         userId: uidv, title: opts.title || "Notification", message: opts.message || "",
         by: anon ? "Anonymous member" : (opts.by || "Administration"),
         type: anon ? "anon" : (opts.type || "info"), via: opts.via || "inapp",
-        read: false, dutyId: opts.dutyId || null, code: code, anon: anon
+        read: false, dutyId: opts.dutyId || null, code: code, anon: anon,
+        status: "delivered", deliveredAt: Date.now()
       });
       count++;
     });
-    if (anon) {
+
+    if (anon && refs) {
       /* the private trace record — only readable inside the Admin Console */
       Audit.add({
-        kind: "anon", code: code, at: Date.now(),
-        senderId: opts.senderId || null, senderName: opts.senderName || "",
-        who: opts.senderName || "Member", title: opts.title || "", message: opts.message || "",
+        kind: "anon_trace",
+        code: refs.adm,
+        admCode: refs.adm,
+        sndCode: refs.snd,
+        rcvCode: refs.rcv,
+        at: Date.now(),
+        senderId: opts.senderId || null,
+        senderName: opts.senderName || "",
+        who: opts.senderName || "Member",
+        title: opts.title || "",
+        message: opts.message || "",
+        status: "delivered",
         recipients: (opts.recipients || []).slice(),
         recipientNames: Users.namesByIds(opts.recipients || []),
-        action: "Sent anonymous message " + code + " to " + (opts.recipients || []).length + " member(s)"
+        action: "Sent anonymous message " + refs.adm + " to " + (opts.recipients || []).length + " member(s)",
+        notes: []
       });
+
+      /* store sender's private submission receipt locally so the sender can reference their submission */
+      try {
+        const rcKey = "rooh_anon_receipts:v1";
+        const curRcs = JSON.parse(localStorage.getItem(rcKey) || "[]");
+        curRcs.unshift({
+          sndCode: refs.snd,
+          at: Date.now(),
+          title: opts.title || "Anonymous Message",
+          recipientCount: (opts.recipients || []).length,
+          status: "delivered"
+        });
+        localStorage.setItem(rcKey, JSON.stringify(curRcs.slice(0, 50)));
+      } catch (e) {}
+
+      Notifs.lastCodes = refs;
+      Notifs.lastCode = refs.snd;
+    } else {
+      Notifs.lastCode = code;
     }
-    Notifs.lastCode = code;
+
     /* Show it in the phone's own notification tray for the signed-in user. */
     try {
       const me = Rooh.auth && Rooh.auth.user && Rooh.auth.user();
@@ -984,6 +1035,16 @@ Vattapparambil John, cris.james, Deacons, brother, Elyonites`;
     return count;
   };
   Notifs.byCode = (c) => Notifs.all().filter(n => n.code === c);
+  Notifs.genAnonRefs = genAnonRefs;
+
+  const DEFAULT_SOCIAL = [
+    { id: "youtube", platform: "youtube", label: "YouTube", url: "https://www.youtube.com/@ruhalayamajorseminary", enabled: true, order: 1 },
+    { id: "instagram", platform: "instagram", label: "Instagram", url: "", enabled: false, order: 2 },
+    { id: "facebook", platform: "facebook", label: "Facebook", url: "", enabled: false, order: 3 },
+    { id: "whatsapp", platform: "whatsapp", label: "WhatsApp", url: "", enabled: false, order: 4 },
+    { id: "telegram", platform: "telegram", label: "Telegram", url: "", enabled: false, order: 5 },
+    { id: "website", platform: "website", label: "Website", url: "https://ruhalaya.org", enabled: false, order: 6 }
+  ];
 
   const Settings = {
     get() { return store.get("settings")[0] || {}; },
@@ -994,6 +1055,38 @@ Vattapparambil John, cris.james, Deacons, brother, Elyonites`;
       return rec;
     }
   };
+
+  const Social = {
+    all() {
+      const s = Settings.get();
+      return Array.isArray(s.social) && s.social.length ? s.social : DEFAULT_SOCIAL;
+    },
+    active() {
+      return Social.all().filter(x => x.enabled && x.url && x.url.trim().length > 0).sort((a,b) => (a.order || 0) - (b.order || 0));
+    },
+    save(list) {
+      Settings.save({ social: list });
+      return list;
+    },
+    add(item) {
+      const list = Social.all().slice();
+      const id = "soc_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      list.push(Object.assign({ id: id, order: list.length + 1, enabled: true }, item));
+      Social.save(list);
+      return list;
+    },
+    update(id, patch) {
+      const list = Social.all().map(x => x.id === id ? Object.assign({}, x, patch) : x);
+      Social.save(list);
+      return list;
+    },
+    remove(id) {
+      const list = Social.all().filter(x => x.id !== id);
+      Social.save(list);
+      return list;
+    }
+  };
+  Rooh.social = Social;
 
   /* ============================================================
      EDITABLE TEXT — every word the app says
@@ -1015,7 +1108,13 @@ Vattapparambil John, cris.james, Deacons, brother, Elyonites`;
       ["seminary.phone", "Phone number", SEMINARY.phone],
       ["seminary.established", "Established", SEMINARY.established],
       ["seminary.address", "Postal address", "Ruhalaya Major Seminary, Ujjain, Madhya Pradesh, India", "area"],
-      ["seminary.website", "Website", ""]
+      ["seminary.website", "Website", ""],
+      ["about.intro", "Seminary introduction", "Ruhalaya Major Seminary is the theologate of the Missionary Society of St Thomas the Apostle (MST), dedicated to the spiritual, intellectual and pastoral formation of future priests.", "area"],
+      ["about.history", "History of Ruhalaya", "Established in Ujjain, Ruhalaya has been a sacred hearth of theological study, missionary zeal and pastoral communion, forming faithful priests for the Church.", "area"],
+      ["about.mission", "Mission and Vision", "To form dedicated, compassionate and intellectually sound priests steeped in the Spirit of Christ, ready to serve across diverse mission fields.", "area"],
+      ["about.identity", "Seminary identity", "Ruhalaya — 'Abode of the Holy Spirit' (Ruha) — embodies community life, prayerful silence, joyful work and fraternal communion.", "area"],
+      ["about.rectorMessage", "Rector / Superior's Message", "Welcome to Ruhalaya Major Seminary. Under the guidance of the Holy Spirit, we strive to walk together in faith, learning to offer our lives in generous service to God and His people.", "area"],
+      ["about.rectorName", "Rector / Superior Name", "Fr. Rector"]
     ]},
     { id: "login", label: "Login screen", icon: "🔑", items: [
       ["login.title", "App name", "Rooh"],
@@ -1357,7 +1456,11 @@ Vattapparambil John, cris.james, Deacons, brother, Elyonites`;
         .sort((a, b2) => (a.date).localeCompare(b2.date));
     },
     /* ---- requests: a Brother asks, the Father answers with a time ---- */
-    KINDS: { conference: "Spiritual Conference", confession: "Confession" },
+    KINDS: {
+      conference: "Spiritual Conference",
+      confession: "Confession",
+      meeting: "Meeting with a Father"
+    },
 
     request(rec) {
       if (!rec.fatherId) throw new Error("Choose a Father.");
@@ -1365,10 +1468,14 @@ Vattapparambil John, cris.james, Deacons, brother, Elyonites`;
       const open = ConfReq.all().find(r => r.brotherId === rec.brotherId &&
         r.fatherId === rec.fatherId && r.status === "pending");
       if (open) throw new Error("You already have a request waiting with this Father.");
+      const validKinds = ["conference", "confession", "meeting"];
+      const kind = validKinds.indexOf(rec.kind) >= 0 ? rec.kind : "conference";
       return ConfReq.add({
         brotherId: rec.brotherId, fatherId: rec.fatherId,
-        kind: rec.kind === "confession" ? "confession" : "conference",
+        kind: kind,
         note: rec.note || "", preferred: rec.preferred || "",
+        preferredTime: rec.preferredTime || "",
+        purpose: rec.purpose || rec.note || "",
         status: "pending"
       });
     },
@@ -1383,6 +1490,27 @@ Vattapparambil John, cris.james, Deacons, brother, Elyonites`;
         status: "approved", date: when.date, start: when.start,
         end: when.end || when.start, place: when.place || "", reply: when.reply || "",
         approvedAt: Date.now()
+      });
+    },
+    reschedule(reqId, when) {
+      const r = ConfReq.byId(reqId);
+      if (!r) throw new Error("That request is gone.");
+      return ConfReq.update(reqId, {
+        status: "rescheduled",
+        rescheduledDate: when.date || r.date || "",
+        rescheduledStart: when.start || r.start || "",
+        rescheduledEnd: when.end || when.start || r.end || "",
+        rescheduledPlace: when.place || r.place || "",
+        reply: when.reply || "",
+        rescheduledAt: Date.now()
+      });
+    },
+    complete(reqId) {
+      const r = ConfReq.byId(reqId);
+      if (!r) throw new Error("That request is gone.");
+      return ConfReq.update(reqId, {
+        status: "completed",
+        completedAt: Date.now()
       });
     },
     decline(reqId, reply) {
