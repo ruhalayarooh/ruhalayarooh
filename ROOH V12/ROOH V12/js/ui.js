@@ -308,7 +308,11 @@
       '<button class="btn btn-sm btn-ghost" type="button" data-vid-fs="1">⛶ Theatre</button>' +
       '</div></div>' +
       '<div class="about-video-frame">' +
-      '<video class="about-video-player" src="' + esc(src) + '" controls autoplay muted loop playsinline preload="metadata" poster="assets/logo.png"></video>' +
+      '<div class="about-video-poster" aria-hidden="true">' +
+      '<img src="assets/logo.png" alt="" loading="eager">' +
+      '<span class="about-video-loading">Buffering campus film…</span>' +
+      '</div>' +
+      '<video class="about-video-player" src="' + esc(src) + '" controls autoplay muted loop playsinline preload="auto"></video>' +
       '</div>' +
       '<figcaption class="about-video-cap">' +
       '<div class="about-video-title">' + esc(title) + '</div>' +
@@ -413,6 +417,22 @@
   }
 
   function wireVideoCards(root) {
+    (root || document).querySelectorAll(".about-video-frame video").forEach(vid => {
+      if (vid.dataset.vidStateWired === "1") return;
+      vid.dataset.vidStateWired = "1";
+      const frame = vid.closest(".about-video-frame");
+      const ready = () => {
+        if (!frame) return;
+        frame.classList.add("is-ready");
+        frame.classList.remove("is-buffering");
+      };
+      const wait = () => { if (frame) frame.classList.add("is-buffering"); };
+      vid.addEventListener("loadeddata", ready);
+      vid.addEventListener("canplay", ready);
+      vid.addEventListener("playing", ready);
+      vid.addEventListener("waiting", wait);
+      if (vid.readyState >= 2) ready();
+    });
     (root || document).querySelectorAll("[data-vid-fs]").forEach(btn => {
       if (btn.dataset.vidWired === "1") return;
       btn.dataset.vidWired = "1";
@@ -428,6 +448,210 @@
       if (btn.dataset.vidEditWired === "1") return;
       btn.dataset.vidEditWired = "1";
       btn.addEventListener("click", () => editSeminaryVideoModal());
+    });
+  }
+
+  /* ---------------- Display Board Media / Wishes / Ideas ---------------- */
+  function canEditBoardMedia() {
+    return !!(auth && !auth.isPublic() && (auth.can("gallery.upload") || auth.can("settings.manage") || auth.can("roles.manage")));
+  }
+
+  function boardMediaModal(existing, onDone) {
+    if (!canEditBoardMedia()) {
+      toast("Only the Administrator or Media Uploader can publish to the Display Board.", "err");
+      return;
+    }
+    const ex = existing && existing.id ? existing : null;
+    const me = auth.user();
+    const hasCloud = !!(Rooh.store && Rooh.store.remote && Rooh.files && Rooh.files.upload);
+    const kinds = [
+      ["wish", "Wish / Greeting"],
+      ["idea", "Idea / Thought"],
+      ["image", "Photo / Poster"],
+      ["gif", "Animated GIF"],
+      ["video", "Short Video"]
+    ];
+    const tones = [
+      ["gold", "Gold"],
+      ["sky", "Sky Blue"],
+      ["sage", "Emerald"],
+      ["rose", "Rose"]
+    ];
+
+    modal({
+      title: ex ? "Edit Display Board Item" : "Publish to Display Board",
+      subtitle: "Images, GIFs, short videos, wishes & ideas",
+      okText: ex ? "Save Changes" : "Publish to Board",
+      body: '<div class="stack">' +
+        '<div class="grid grid-2">' +
+        '<div class="field"><label class="lbl">Type</label><select class="input" id="bmKind">' +
+        kinds.map(k => '<option value="' + k[0] + '" ' + (ex && ex.kind === k[0] ? "selected" : "") + '>' + k[1] + '</option>').join("") +
+        '</select></div>' +
+        '<div class="field"><label class="lbl">Accent Theme</label><select class="input" id="bmTone">' +
+        tones.map(t => '<option value="' + t[0] + '" ' + (ex && ex.tone === t[0] ? "selected" : "") + '>' + t[1] + '</option>').join("") +
+        '</select></div></div>' +
+        '<div class="field"><label class="lbl">Title / Heading</label>' +
+        '<input class="input" id="bmTitle" value="' + esc(ex ? ex.title || "" : "") + '" placeholder="e.g. Happy Feast Day! or Morning Reflection"></div>' +
+        '<div class="field"><label class="lbl">Wish, Idea or Caption</label>' +
+        '<textarea class="input" id="bmMsg" placeholder="Write a wish, announcement, quote or idea to display on the common board…">' + esc(ex ? ex.message || "" : "") + '</textarea></div>' +
+        '<div class="field"><label class="lbl">Media (Image, GIF or Short Video)</label>' +
+        '<input class="input" id="bmUrl" value="' + esc(ex ? ex.src || "" : "") + '" placeholder="Upload from device below or paste media URL" autocapitalize="none"></div>' +
+        '<div class="row-actions">' +
+        '<button class="btn f1" type="button" id="bmPick">📤 Choose Image / GIF / Short Video</button>' +
+        (ex && ex.src ? '<button class="btn btn-sm btn-ghost" type="button" id="bmClrMedia">Clear media</button>' : "") +
+        '</div>' +
+        '<div class="hint" id="bmStatus">' + (ex && ex.src ? "Media attached (" + esc(ex.kind || "media") + ")." : "Supports JPG, PNG, WebP, animated GIFs, and MP4/WebM short videos from your device.") + '</div>' +
+        '<div class="grid grid-2">' +
+        '<label class="check"><input type="checkbox" id="bmPin" ' + (ex && ex.pinned ? "checked" : "") + '><span>📌 Pin first</span></label>' +
+        '<label class="check"><input type="checkbox" id="bmActive" ' + (!ex || ex.active !== false ? "checked" : "") + '><span>👁️ Visible on board</span></label>' +
+        '</div></div>',
+      onMount: (r) => {
+        r._mediaMeta = ex ? { srcMime: ex.srcMime || "", ext: ex.ext || "" } : {};
+        const urlInp = r.querySelector("#bmUrl");
+        const kindSel = r.querySelector("#bmKind");
+        const statusEl = r.querySelector("#bmStatus");
+        const pickBtn = r.querySelector("#bmPick");
+        const clrBtn = r.querySelector("#bmClrMedia");
+        if (clrBtn) {
+          clrBtn.addEventListener("click", () => {
+            urlInp.value = "";
+            r._mediaMeta = {};
+            statusEl.textContent = "Media cleared.";
+          });
+        }
+        pickBtn.addEventListener("click", () => {
+          const inp = document.createElement("input");
+          inp.type = "file";
+          inp.accept = "image/*,.gif,video/mp4,video/webm,video/quicktime,video/*";
+          inp.addEventListener("change", async () => {
+            const f = inp.files && inp.files[0];
+            if (!f) return;
+            const mime = (f.type || "").toLowerCase();
+            const ext = (f.name.split(".").pop() || "").toLowerCase();
+            const isVid = mime.indexOf("video/") === 0 || /^(mp4|webm|mov|m4v)$/.test(ext);
+            const isGif = mime === "image/gif" || ext === "gif";
+            kindSel.value = isVid ? "video" : isGif ? "gif" : "image";
+            r._mediaMeta = { srcMime: mime, ext: ext.toUpperCase() };
+
+            if (hasCloud) {
+              pickBtn.disabled = true;
+              statusEl.textContent = "Uploading " + f.name + " (" + (f.size / 1048576).toFixed(2) + " MB)…";
+              try {
+                const up = await Rooh.files.upload(f, { folder: "board", name: isVid ? "board-vid" : isGif ? "board-gif" : "board-img" });
+                urlInp.value = up.url;
+                r._mediaMeta = { srcMime: up.mime || mime, ext: ext.toUpperCase() };
+                statusEl.textContent = "Uploaded to Cloudflare R2! Press Publish to save.";
+                toast("Media uploaded", "ok");
+              } catch (err) {
+                statusEl.textContent = "Upload failed: " + (err.message || err);
+                toast(err.message || "Upload failed", "err");
+              } finally {
+                pickBtn.disabled = false;
+              }
+            } else {
+              if ((isVid || isGif) && f.size > 4.5 * 1024 * 1024) {
+                toast("In local mode, choose a clip/GIF under 4.5 MB or paste a URL.", "err");
+                statusEl.textContent = "File exceeds 4.5 MB local storage limit — choose a shorter file or paste a URL.";
+                return;
+              }
+              if (!isVid && !isGif) {
+                const fr = new FileReader();
+                fr.onload = () => resize(fr.result, 1280, (small) => {
+                  urlInp.value = small;
+                  statusEl.textContent = "Photo ready (" + f.name + ").";
+                });
+                fr.readAsDataURL(f);
+              } else {
+                const fr = new FileReader();
+                fr.onload = () => {
+                  urlInp.value = fr.result;
+                  statusEl.textContent = (isGif ? "Animated GIF" : "Short video") + " ready (" + f.name + ").";
+                };
+                fr.readAsDataURL(f);
+              }
+            }
+          });
+          inp.click();
+        });
+      },
+      onOk: (r) => {
+        const title = (document.getElementById("bmTitle").value || "").trim();
+        const message = (document.getElementById("bmMsg").value || "").trim();
+        const src = (document.getElementById("bmUrl").value || "").trim();
+        const kind = document.getElementById("bmKind").value;
+        const tone = document.getElementById("bmTone").value;
+        const pinned = document.getElementById("bmPin").checked;
+        const active = document.getElementById("bmActive").checked;
+
+        if (!title && !message && !src) {
+          toast("Add a title, message, or media file.", "err");
+          return;
+        }
+        const meta = (r && r._mediaMeta) || {};
+        const patch = {
+          kind, tone, title, message, src,
+          srcMime: meta.srcMime || "",
+          ext: meta.ext || "",
+          pinned, active,
+          by: (ex && ex.by) || (me ? me.name : "Media Team")
+        };
+        if (ex) Rooh.boardMedia.update(ex.id, patch);
+        else Rooh.boardMedia.add(patch);
+        if (Rooh.audit && me) {
+          Rooh.audit.log(me.name, (ex ? "Updated" : "Published") + " Display Board item: " + (title || kind));
+        }
+        closeModal();
+        toast(ex ? "Display Board item updated" : "Published to Display Board", "ok");
+        if (onDone) onDone();
+        else if (Rooh.route) Rooh.route();
+      }
+    });
+  }
+
+  function boardMediaManagerModal(onDone) {
+    if (!canEditBoardMedia()) return;
+    const list = Rooh.boardMedia ? Rooh.boardMedia.all() : [];
+    modal({
+      title: "Display Board Showcase",
+      subtitle: list.length + " item" + (list.length === 1 ? "" : "s") + " (images, GIFs, videos, wishes & ideas)",
+      actions: false,
+      body: '<div class="stack">' +
+        '<div class="row-actions">' +
+        '<button class="btn btn-primary f1" type="button" id="bmAddNew">＋ Add Image / GIF / Video / Wish</button>' +
+        '<button class="btn btn-ghost" type="button" data-close="1">Close</button>' +
+        '</div>' +
+        '<div class="list" style="max-height:54dvh;overflow:auto">' +
+        (list.length ? list.map(b =>
+          '<div class="row"><div class="row-main">' +
+          '<div class="ext">' + esc((b.kind || "POST").toUpperCase().slice(0, 4)) + '</div>' +
+          '<div style="min-width:0"><div class="nm">' + esc(b.title || b.message || "Media item") + '</div>' +
+          '<div class="meta">' + (b.pinned ? "📌 Pinned · " : "") + (b.active !== false ? "Visible" : "Hidden") + ' · ' + esc(b.by || "") + '</div></div></div>' +
+          '<div class="row-actions">' +
+          '<button class="btn btn-sm" type="button" data-bmed="' + b.id + '">Edit</button>' +
+          '<button class="btn btn-sm btn-danger" type="button" data-bmdel="' + b.id + '">✕</button>' +
+          '</div></div>').join("")
+          : empty("📺", "No Display Board posts yet", "Upload a photo, animated GIF, short video, wish, or idea.")) +
+        '</div></div>',
+      onMount: (r) => {
+        r.querySelector("#bmAddNew").addEventListener("click", () => {
+          closeModal();
+          boardMediaModal(null, () => { if (onDone) onDone(); else if (Rooh.route) Rooh.route(); });
+        });
+        r.querySelectorAll("[data-bmed]").forEach(btn => btn.addEventListener("click", () => {
+          const item = Rooh.boardMedia.byId(btn.dataset.bmed);
+          closeModal();
+          if (item) boardMediaModal(item, () => { if (onDone) onDone(); else if (Rooh.route) Rooh.route(); });
+        }));
+        r.querySelectorAll("[data-bmdel]").forEach(btn => btn.addEventListener("click", async () => {
+          const id = btn.dataset.bmdel;
+          if (!await confirmBox({ message: "Remove this item from the Display Board?" })) return;
+          Rooh.boardMedia.remove(id);
+          toast("Removed from Display Board", "ok");
+          closeModal();
+          if (onDone) onDone();
+          else if (Rooh.route) Rooh.route();
+        }));
+      }
     });
   }
 
@@ -746,6 +970,7 @@
     pickImage, download, downloadSrc, downloadAll, viewFile, mimeOf, isDataUrl,
     topbar, tabbar, previewBanner,
     icon, animIcon, svg: ICONS, toggleSwitch, socialBar, loader, playChime,
-    wordOfGod, libraryCard, wireLibrary, seminaryVideoCard, wireVideoCards, editSeminaryVideoModal
+    wordOfGod, libraryCard, wireLibrary, seminaryVideoCard, wireVideoCards, editSeminaryVideoModal,
+    canEditBoardMedia, boardMediaModal, boardMediaManagerModal
   };
 })();

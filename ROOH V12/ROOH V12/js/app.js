@@ -545,7 +545,7 @@
       { ic: ui.animIcon("check"), n: vehicles.all().filter(v => v.status === "available" && !bookings.all().some(b => b.vehicleId === v.id && b.status === "booked")).length, c: "Available", hash: "#/vehicles" },
       { ic: ui.animIcon("chronicle"), n: bookings.all().filter(b => b.status !== "booked").length, c: "Journeys logged", hash: "#/vehicles/logs" }
     ] : role === "uploader" ? [
-      { ic: ui.animIcon("gallery"), n: photos.all().length, c: "Photos", hash: "#/gallery" },
+      { ic: ui.animIcon("gallery"), n: photos.galleryCount ? photos.galleryCount() : photos.all().length, c: "Photos", hash: "#/gallery" },
       { ic: ui.animIcon("notes"), n: notes.all().length, c: "Class notes", hash: "#/notes" },
       { ic: ui.animIcon("documents"), n: docs.all().length, c: "Documents", hash: "#/documents" },
       { ic: ui.animIcon("directory"), n: users.active().filter(x => ["father", "staff", "brother"].indexOf(x.role) >= 0).length, c: "Profiles", hash: "#/directory" }

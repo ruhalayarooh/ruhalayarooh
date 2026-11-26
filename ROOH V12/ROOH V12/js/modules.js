@@ -322,7 +322,8 @@
       bar.style.marginTop = "14px";
       bar.innerHTML =
         (canM ? '<button class="btn btn-sm" id="gVid">+ Add video</button>' +
-          '<button class="btn btn-sm" id="gLink">+ Add link</button>' : "") +
+          '<button class="btn btn-sm" id="gLink">+ Add link</button>' +
+          '<button class="btn btn-sm" id="gBoard">📺 Board media / wishes</button>' : "") +
         (ps.length ? '<button class="btn btn-sm btn-ghost" id="gDl">&#11015; Download all media</button>' : "");
       grid.parentNode.insertBefore(bar, grid);
     }
@@ -354,6 +355,8 @@
     if (vidB) vidB.addEventListener("click", () => pickAlbumVideo(a));
     const linkB = document.getElementById("gLink");
     if (linkB) linkB.addEventListener("click", () => linkModal(a, null));
+    const brdB = document.getElementById("gBoard");
+    if (brdB) brdB.addEventListener("click", () => ui.boardMediaModal(null));
     const dlB = document.getElementById("gDl");
     if (dlB) dlB.addEventListener("click", () => {
       const items = photos.inAlbum(a.id);
@@ -368,8 +371,9 @@
     if (!canM) return;
     document.getElementById("gUp").addEventListener("click", () => {
       ui.pickImage((src) => {
-        photos.add({ albumId: a.id, src, title: "Photo", date: util.todayStr(), createdAt: Date.now() });
+        const rec = photos.add({ albumId: a.id, src, title: "Photo", date: util.todayStr(), createdAt: Date.now() });
         Rooh.audit.log(auth.user().name, "Uploaded a photo to " + a.title);
+        ui.toast("Photo uploaded (tap photo to also send to Display Board)", "ok");
         Rooh.route();
       }, 1080);
     });
@@ -397,6 +401,7 @@
     root.className = "lightbox";
     function draw() {
       const p = ps[cur];
+      const onBoard = Rooh.boardMedia && Rooh.boardMedia.hasGalleryRef(p.id);
       root.innerHTML = '<button class="icon-btn lb-x" id="lbX" style="border:none">✕</button>' +
         (cur > 0 ? '<button class="icon-btn lb-nav prev" id="lbP" style="border:none">‹</button>' : "") +
         (cur < ps.length - 1 ? '<button class="icon-btn lb-nav next" id="lbN" style="border:none">›</button>' : "") +
@@ -404,16 +409,24 @@
           : '<img src="' + p.src + '">') +
         '<div class="lb-actions">' +
         '<button class="btn btn-sm btn-primary" id="lbDl">&#11015; Download</button>' +
-        (auth.can("gallery.upload") ? '<button class="btn btn-sm btn-danger" id="lbDel">Delete</button>' : "") +
+        (auth.can("gallery.upload") ? '<button class="btn btn-sm ' + (onBoard ? "btn-primary" : "") + '" id="lbBoard">' + (onBoard ? "📺 On Display Board ✓" : "📺 Send to Display Board") + '</button>' +
+          '<button class="btn btn-sm btn-danger" id="lbDel">Delete</button>' : "") +
         '</div>' +
         '<div class="lb-cap">' + ui.esc(p.title) + (p.caption ? " · " + ui.esc(p.caption) : "") + '</div>';
 
       root.querySelector("#lbX").addEventListener("click", () => root.remove());
       const pB = root.querySelector("#lbP"), nB = root.querySelector("#lbN"),
-        db = root.querySelector("#lbDel"), dl = root.querySelector("#lbDl");
+        db = root.querySelector("#lbDel"), dl = root.querySelector("#lbDl"),
+        bb = root.querySelector("#lbBoard");
       if (pB) pB.addEventListener("click", () => { cur--; draw(); });
       if (nB) nB.addEventListener("click", () => { cur++; draw(); });
       if (dl) dl.addEventListener("click", () => ui.downloadSrc(mediaFileName(p, cur), p.src));
+      if (bb) bb.addEventListener("click", () => {
+        if (!Rooh.boardMedia) return;
+        const res = Rooh.boardMedia.toggleFromGallery(p, auth.user() ? auth.user().name : "Media Team");
+        ui.toast(res && res.added ? "Added to Display Board" : "Removed from Display Board", "ok");
+        draw();
+      });
       if (db) db.addEventListener("click", async () => {
         if (!await ui.confirmBox({ message: isVideo(p) ? "Delete this video?" : "Delete this photo?" })) return;
         photos.remove(p.id); root.remove(); Rooh.route();
@@ -476,13 +489,31 @@
     const inp = document.createElement("input");
     inp.type = "file";
     inp.accept = "video/*";
-    inp.addEventListener("change", () => {
+    inp.addEventListener("change", async () => {
       const f = inp.files && inp.files[0];
       if (!f) return;
+      const base = (f.name || "video").replace(/\.[^.]+$/, "") || "video";
+      const ext = (f.name.split(".").pop() || "mp4").toUpperCase().slice(0, 5);
+      const hasCloud = !!(Rooh.store && Rooh.store.remote && Rooh.files && Rooh.files.upload);
+      if (hasCloud) {
+        ui.toast("Uploading video to Cloudflare R2…");
+        try {
+          const up = await Rooh.files.upload(f, { folder: "albums/" + a.id, name: base });
+          photos.add({
+            albumId: a.id, src: up.url, srcKey: up.key, srcMime: up.mime,
+            title: base, ext: ext, size: (f.size / 1048576).toFixed(1) + " MB",
+            kind: "video", date: util.todayStr(), createdAt: Date.now()
+          });
+          audit.log(auth.user().name, "Uploaded a video to " + a.title);
+          ui.toast("Video added (tap video to send to Display Board)", "ok");
+          Rooh.route();
+        } catch (err) {
+          ui.toast(err.message || "Video upload failed", "err");
+        }
+        return;
+      }
       const fr = new FileReader();
       fr.onload = () => {
-        const base = (f.name || "video").replace(/\.[^.]+$/, "") || "video";
-        const ext = (f.name.split(".").pop() || "mp4").toUpperCase().slice(0, 5);
         photos.add({
           albumId: a.id, src: fr.result, title: base, ext: ext,
           size: Math.round(f.size / 1024) + " KB", kind: "video",

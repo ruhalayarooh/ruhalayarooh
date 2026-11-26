@@ -821,7 +821,7 @@
       '</section>' +
 
       '<div class="stat-grid mt-14">' +
-      [[ui.animIcon("gallery"), photos.all().length, "Photos"], [ui.animIcon("chronicle"), albums.all().length, "Albums"],
+      [[ui.animIcon("gallery"), photos.galleryCount ? photos.galleryCount() : photos.all().length, "Photos"], [ui.animIcon("chronicle"), albums.all().length, "Albums"],
       [ui.animIcon("documents"), docs.all().length, "Documents"], [ui.animIcon("notes"), Rooh.notes.all().length, "Class Notes"],
       [ui.animIcon("library"), chronicle.all().length, "Chronicle"], [ui.animIcon("directory"), users.active().filter(u => ["father", "staff", "brother"].indexOf(u.role) >= 0).length, "Profiles"]]
         .map((s, i) => '<div class="stat" data-reveal="zoom" style="--i:' + i + '"><div class="ico">' + s[0] + '</div>' +
@@ -831,6 +831,7 @@
       ui.sect("Add content") +
       '<div class="mod-grid">' +
       [canGal && [ui.animIcon("gallery"), "New album", "album"], canGal && [ui.animIcon("rollphotos"), "Photos / videos / links", "photos"],
+      (canGal || auth.can("settings.manage")) && [ui.animIcon("board"), "Display Board media & wishes", "boardmedia"],
       (canGal || auth.can("settings.manage")) && [ui.animIcon("video"), "About Seminary video", "aboutvideo"],
       canDoc && [ui.animIcon("documents"), "Document / timetable", "doc"], canPr && [ui.animIcon("prayer"), "Prayer entry", "prayer"],
       canLib && [ui.animIcon("notes"), "Class notes", "book"], canCh && [ui.animIcon("chronicle"), "Chronicle entry", "chron"],
@@ -858,6 +859,7 @@
       const k = b.dataset.up;
       if (k === "album") albumModal();
       if (k === "photos") photoPicker();
+      if (k === "boardmedia") ui.boardMediaManagerModal();
       if (k === "aboutvideo") ui.editSeminaryVideoModal();
       if (k === "doc") docModal();
       if (k === "prayer") Rooh.nav("#/prayer");

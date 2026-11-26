@@ -1,6 +1,6 @@
 /* Rooh — Service Worker (Intelligent caching: Stale-While-Revalidate for static assets,
    Network-first for app shell & config, zero cache for Netlify functions). */
-const CACHE = "rooh-v14";
+const CACHE = "rooh-v15";
 const CORE = [
   "index.html", "manifest.json", "config.js",
   "css/base.css", "css/motion.css", "css/modules.css", "css/icons.css",

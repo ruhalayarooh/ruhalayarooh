@@ -86,17 +86,14 @@
     for (let i = 0; i < fadeEls.length; i++) {
       const el = fadeEls[i];
       const r = el.getBoundingClientRect();
-      if (r.bottom < -240 || r.top > vh + 240) { el.style.opacity = "0"; continue; }
+      if (r.bottom < -280 || r.top > vh + 280) { el.style.opacity = "0.85"; continue; }
       const c = r.top + r.height / 2;
-      const d = Math.abs(c - mid) / (vh * 0.72);        // 0 at centre → 1 near edges
+      const d = Math.abs(c - mid) / (vh * 0.85);
       const t = clamp(d, 0, 1);
-      const op = clamp(1 - Math.pow(t, 1.9), 0.08, 1);
-      const dir = c < mid ? -1 : 1;                     // above vs below centre
-      const rx = dir * t * 14;                          // 3D tilt away from centre
-      const ty = dir * t * 46;                          // drift off vertically
-      const sc = 1 - t * 0.12;
+      const op = clamp(1 - t * 0.10, 0.90, 1);
+      const sc = 1 - t * 0.015;
       el.style.opacity = op.toFixed(3);
-      el.style.transform = "perspective(900px) rotateX(" + rx.toFixed(2) + "deg) translate3d(0," + ty.toFixed(1) + "px,0) scale(" + sc.toFixed(3) + ")";
+      el.style.transform = "scale(" + sc.toFixed(3) + ")";
       el.style.filter = "none";
     }
   }

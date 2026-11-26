@@ -821,6 +821,7 @@ Vattapparambil John, cris.james, Deacons, brother, Elyonites`;
         date: d.date, time: d.time || "", selectedBatches: d.selectedBatches || [],
         additionalStudents: d.additionalStudents || [], leader: d.leader || null,
         kind: d.kind || "special", seriesId: d.seriesId || null, priority: d.priority || false,
+        showOnBoard: d.showOnBoard !== false,
         assignedBy: d.assignedBy || "", status: d.status || "published", createdAt: Date.now()
       };
       store.upsert("duties", rec);
@@ -909,7 +910,58 @@ Vattapparambil John, cris.james, Deacons, brother, Elyonites`;
 
   const Albums = simpleCol("albums", "al");
   const Photos = simpleCol("photos", "p");
+  const BOARD_ALBUM_ID = "__display_board__";
   Photos.inAlbum = (id) => Photos.all().filter(p => p.albumId === id).reverse();
+  Photos.galleryCount = () => Photos.all().filter(p => !p.boardItem && p.albumId !== BOARD_ALBUM_ID).length;
+
+  const BoardMedia = {
+    ALBUM_ID: BOARD_ALBUM_ID,
+    all() {
+      return store.get("photos")
+        .filter(p => p.boardItem || p.albumId === BOARD_ALBUM_ID)
+        .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || (b.createdAt || 0) - (a.createdAt || 0));
+    },
+    active() { return BoardMedia.all().filter(p => p.active !== false); },
+    byId(id) { return Photos.byId(id); },
+    add(rec) {
+      return Photos.add(Object.assign({
+        albumId: BOARD_ALBUM_ID,
+        boardItem: true,
+        active: true,
+        pinned: false,
+        kind: "wish",
+        tone: "gold",
+        date: todayStr()
+      }, rec));
+    },
+    update(id, patch) { return Photos.update(id, patch); },
+    remove(id) { return Photos.remove(id); },
+    hasGalleryRef(photoId) {
+      return BoardMedia.all().some(b => b.galleryRefId === photoId);
+    },
+    toggleFromGallery(p, byName) {
+      if (!p) return null;
+      const existing = BoardMedia.all().find(b => b.galleryRefId === p.id);
+      if (existing) {
+        BoardMedia.remove(existing.id);
+        return { added: false, item: existing };
+      }
+      const isVid = !!(p.kind === "video" || String(p.srcMime || "").indexOf("video/") === 0 ||
+        /\.(mp4|mov|webm|m4v)(\?|#|$)/i.test(String(p.src || "")) || /^data:video\//i.test(String(p.src || "")));
+      const isGif = !isVid && (/\.gif(\?|#|$)/i.test(String(p.src || "")) || /^data:image\/gif/i.test(String(p.src || "")) || p.srcMime === "image/gif");
+      const item = BoardMedia.add({
+        galleryRefId: p.id,
+        kind: isVid ? "video" : isGif ? "gif" : "image",
+        title: (p.title && p.title !== "Photo") ? p.title : "Seminary Highlight",
+        message: p.caption || "",
+        src: p.src || "",
+        srcMime: p.srcMime || "",
+        ext: p.ext || "",
+        by: byName || "Media Team"
+      });
+      return { added: true, item };
+    }
+  };
 
   const Prayers = simpleCol("prayers", "pr");
   Prayers.ordered = () => Prayers.all().sort((a, b) => (a.time || "").localeCompare(b.time || ""));
@@ -2071,6 +2123,7 @@ Vattapparambil John, cris.james, Deacons, brother, Elyonites`;
   Rooh.events = Events;
   Rooh.albums = Albums;
   Rooh.photos = Photos;
+  Rooh.boardMedia = BoardMedia;
   Rooh.prayers = Prayers;
   Rooh.library = Library;
   Rooh.notes = Notes;

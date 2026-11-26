@@ -118,20 +118,22 @@
       ROLE_ORDER.filter(r => roleCounts[r]).map(r => '<span class="pill sm">' + auth.roleById(r).icon + ' ' + roleCounts[r] + '</span>').join("") +
       '</div></section>' +
 
-      '<div class="dir-head">' +
-      '<input class="input" id="dirSearch" placeholder="🔍 Search name, roll no, batch name or diocese" value="' + ui.esc(state.q) + '">' +
-      '<div class="seg mt-8" id="dirRole">' +
+      '<div class="dir-head glass">' +
+      '<div class="dir-search-row">' +
+      '<input class="input f1" id="dirSearch" placeholder="🔍 Search name, roll no, batch name or diocese" value="' + ui.esc(state.q) + '">' +
+      '<button class="icon-btn" id="dirView" title="Switch view" aria-label="Switch view">' + (state.view === "cards" ? "☰" : "▦") + '</button>' +
+      '</div>' +
+      '<div class="dir-filters-row">' +
+      '<div class="seg seg-compact" id="dirRole">' +
       '<button data-r="all" class="' + (state.role === "all" ? "on" : "") + '">All</button>' +
       ROLE_ORDER.filter(r => roleCounts[r]).map(r =>
         '<button data-r="' + r + '" class="' + (state.role === r ? "on" : "") + '">' + auth.roleById(r).icon + " " + ui.esc(auth.roleById(r).label.split(" ")[0]) + '</button>').join("") +
       '</div>' +
-      '<div class="row-between mt-8">' +
-      '<div class="seg" id="dirBatch" style="flex:1">' +
+      '<div class="seg seg-compact" id="dirBatch">' +
       '<button data-b="all" class="' + (state.batch === "all" ? "on" : "") + '">All batches</button>' +
       config.BATCHES.concat(users.alumni().length ? [config.ALUMNI] : []).map(b =>
         '<button data-b="' + ui.esc(b) + '" class="' + (state.batch === b ? "on" : "") + '">' + ui.esc(b.replace(" Year", "")) + '</button>').join("") +
       '</div>' +
-      '<button class="icon-btn" id="dirView" title="Switch view" style="margin-left:8px">' + (state.view === "cards" ? "☰" : "▦") + '</button>' +
       '</div></div>' +
 
       (canEdit ? '<div class="grid grid-2 mt-8">' +
@@ -184,7 +186,7 @@
     document.querySelectorAll("#dirRole button").forEach(b => b.addEventListener("click", () => {
       state.role = b.dataset.r;
       document.querySelectorAll("#dirRole button").forEach(x => x.classList.toggle("on", x === b));
-      document.getElementById("dirBatch").parentElement.style.display = (state.role === "all" || state.role === "brother") ? "" : "none";
+      document.getElementById("dirBatch").style.display = (state.role === "all" || state.role === "brother") ? "" : "none";
       draw();
     }));
     document.querySelectorAll("#dirBatch button").forEach(b => b.addEventListener("click", () => {
@@ -255,7 +257,8 @@
         prev.map(r => '<li>' + ui.esc(r.title) + '<br><span class="tiny faint">' + ui.esc(r.term) + '</span></li>').join("") + '</ul>' : "") +
       '</div></div>' +
 
-      ui.sect("Works & duties (" + upcoming.length + " upcoming)") +
+      ui.sect("Works & duties (" + upcoming.length + " upcoming)",
+        '<button class="btn btn-sm" data-nav="#/duty/search/' + u.id + '">📅 All works by date</button>') +
       '<div class="stack">' + (mine.slice(0, 5).map((d, i) => Rooh.duty.card(d, i)).join("") || ui.empty("📋", "No works assigned")) + '</div>' +
 
       (canEdit ? '<div class="grid grid-2 mt-20">' +
