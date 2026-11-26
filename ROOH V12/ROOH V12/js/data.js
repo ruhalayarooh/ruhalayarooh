@@ -1109,6 +1109,12 @@ Vattapparambil John, cris.james, Deacons, brother, Elyonites`;
       ["seminary.established", "Established", SEMINARY.established],
       ["seminary.address", "Postal address", "Ruhalaya Major Seminary, Ujjain, Madhya Pradesh, India", "area"],
       ["seminary.website", "Website", ""],
+      ["seminary.libraryTitle", "Seminary Library heading", "Seminary Library"],
+      ["seminary.libraryDesc", "Seminary Library description", "Access the Ruhalaya Major Seminary library portal, digital catalogue, e-books and research resources.", "area"],
+      ["seminary.libraryUrl", "Seminary Library website URL", ""],
+      ["seminary.videoTitle", "Seminary aerial video title", "Ruhalaya Campus — Aerial View 2025"],
+      ["word.verse", "Word of God (featured verse)", "Whatever your task, put yourselves into it, as done for the Lord and not for your Masters.", "area"],
+      ["word.ref", "Word of God (scripture reference)", "Colossians 3:23"],
       ["about.intro", "Seminary introduction", "Ruhalaya Major Seminary is the theologate of the Missionary Society of St Thomas the Apostle (MST), dedicated to the spiritual, intellectual and pastoral formation of future priests.", "area"],
       ["about.history", "History of Ruhalaya", "Established in Ujjain, Ruhalaya has been a sacred hearth of theological study, missionary zeal and pastoral communion, forming faithful priests for the Church.", "area"],
       ["about.mission", "Mission and Vision", "To form dedicated, compassionate and intellectually sound priests steeped in the Spirit of Christ, ready to serve across diverse mission fields.", "area"],
@@ -1127,7 +1133,7 @@ Vattapparambil John, cris.james, Deacons, brother, Elyonites`;
       ["login.forgotTitle", "Forgotten-password title", "Forgotten password"],
       ["login.forgot", "Forgotten-password message", "For security, passwords cannot be reset from this screen. Contact the Seminary Administrator, who will reset it to the default. Rooh will then ask you to create a new password.", "area"],
       ["login.verses", "Rotating lines (one per line)",
-        "The Spirit of the Lord fills the whole world.\nHere I am, Lord — I come to do your will.\nOne spirit · one house · one mission.\nSpeak, Lord, your servant is listening.\nLet all that you do be done in love.\nBlessed are the pure of heart.", "area"]
+        "Whatever your task, put yourselves into it, as done for the Lord and not for your Masters. — Colossians 3:23\nThe Spirit of the Lord fills the whole world.\nHere I am, Lord — I come to do your will.\nOne spirit · one house · one mission.\nSpeak, Lord, your servant is listening.\nLet all that you do be done in love.\nBlessed are the pure of heart.", "area"]
     ]},
     { id: "guest", label: "Guest / public page", icon: "🌐", items: [
       ["guest.sub", "Line under the title", "Major Seminary Theologate"],

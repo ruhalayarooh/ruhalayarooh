@@ -956,3 +956,208 @@ table.tbl tr:hover td { background: var(--glass); }
     animation: none !important;
   }
 }
+
+/* ============================================================
+   WORD OF GOD (Colossians 3:23)
+   ============================================================ */
+.word-of-god {
+  position: relative;
+  margin-top: 14px;
+  padding: 13px 15px;
+  border-radius: var(--r);
+  border: 1px solid rgba(232, 198, 122, .32);
+  background: linear-gradient(145deg, rgba(232, 198, 122, .11), rgba(125, 211, 252, .06));
+  box-shadow: 0 10px 26px rgba(0, 0, 0, .24);
+  text-align: left;
+}
+[data-theme="light"] .word-of-god {
+  background: linear-gradient(145deg, rgba(14, 116, 168, .08), rgba(232, 198, 122, .12));
+  border-color: rgba(14, 116, 168, .25);
+}
+.word-of-god.wog-login {
+  margin: 12px 0 8px;
+  text-align: center;
+}
+.word-of-god.wog-public {
+  max-width: 52ch;
+  margin: 16px auto 0;
+  text-align: center;
+}
+.wog-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.wog-text {
+  margin: 7px 0 5px;
+  font-family: var(--font-display);
+  font-size: 16.5px;
+  font-style: italic;
+  line-height: 1.55;
+  color: var(--cream);
+}
+.wog-ref {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.vb-word-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 14px;
+  margin-bottom: 10px;
+  border-radius: var(--r);
+  background: rgba(232, 198, 122, .10);
+  border: 1px solid rgba(232, 198, 122, .28);
+  font-size: 13px;
+  color: var(--cream);
+  text-align: center;
+}
+.vb-word-bar span {
+  font-family: var(--font-display);
+  font-size: 15.5px;
+  font-style: italic;
+}
+.vb-word-bar b {
+  color: var(--gold);
+  font-size: 11.5px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+/* ============================================================
+   SEMINARY LIBRARY PORTAL CARD (all dashboards)
+   ============================================================ */
+.lib-portal-card {
+  position: relative;
+  overflow: hidden;
+  border-color: rgba(125, 211, 252, .32) !important;
+  background: linear-gradient(145deg, rgba(16, 26, 48, .78), rgba(10, 16, 32, .88)) !important;
+}
+[data-theme="light"] .lib-portal-card {
+  background: linear-gradient(145deg, rgba(255, 255, 255, .94), rgba(232, 242, 252, .94)) !important;
+}
+.lib-portal-lottie {
+  position: absolute;
+  right: -24px;
+  bottom: -24px;
+  width: 190px;
+  height: 150px;
+  opacity: .22;
+  pointer-events: none;
+}
+.lib-portal-inner {
+  position: relative;
+  z-index: 2;
+}
+.lib-portal-inner .kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.lib-portal-title {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--cream);
+  margin-top: 8px;
+}
+.lib-portal-desc {
+  margin-top: 6px;
+  line-height: 1.65;
+  max-width: 56ch;
+}
+.lib-portal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+.lib-portal-placeholder {
+  padding: 9px 13px;
+  border-radius: var(--r-sm);
+  border: 1px dashed var(--glass-brd-2);
+  background: rgba(125, 211, 252, .06);
+}
+
+/* ============================================================
+   ABOUT SEMINARY — ALWAYS-VISIBLE DRONE VIDEO
+   ============================================================ */
+.about-video-card {
+  margin: 0;
+  padding: 14px;
+  border-radius: var(--r-lg);
+  border: 1px solid var(--glass-brd-2);
+  overflow: hidden;
+}
+.about-video-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.about-video-head .kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.about-video-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.about-video-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--r);
+  overflow: hidden;
+  background: #04070e;
+  border: 1px solid var(--glass-brd);
+  box-shadow: var(--shadow-sm);
+}
+.about-video-player {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  background: #04070e;
+}
+.about-video-cap {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 4px 2px;
+}
+.about-video-title {
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--cream);
+}
+.about-fact-ic {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--glass-2);
+  border: 1px solid var(--glass-brd);
+  color: var(--gold);
+}

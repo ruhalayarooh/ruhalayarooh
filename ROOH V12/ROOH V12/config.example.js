@@ -52,5 +52,11 @@ window.ROOH_CONFIG = {
   EMAIL_ENABLED: false,
 
   /* Shown in the footer of every e-mail Rooh sends. */
-  MAIL_REPLY_TO: ""
+  MAIL_REPLY_TO: "",
+
+  /* ---- Seminary Library Website URL ---- */
+  LIBRARY_URL: "",
+
+  /* ---- About Seminary Drone Video ---- */
+  SEMINARY_VIDEO_URL: "assets/ruhalaya-drone-2025.mp4"
 };

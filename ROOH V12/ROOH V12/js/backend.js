@@ -185,6 +185,8 @@
     notices: ["src"],
     settings: [
       "seminaryPhoto",
+      "aboutPhoto",
+      "aboutVideo",
       "photo",
       "logo",
       "brandLogo",

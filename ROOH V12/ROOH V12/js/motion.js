@@ -407,6 +407,21 @@
       .forEach(el => el.classList.add("scroll-depth"));
   }
 
+  /* ---------- pointer spotlight on premium cards ---------- */
+  function spotlight(root) {
+    if (reduce) return;
+    (root || document).querySelectorAll(".mod-tile, .stat, .duty-card, .lib-portal-card, .about-narrative-card").forEach(el => {
+      if (el.dataset.spotOn === "1") return;
+      el.dataset.spotOn = "1";
+      el.classList.add("spot-card");
+      el.addEventListener("pointermove", (e) => {
+        const r = el.getBoundingClientRect();
+        el.style.setProperty("--mx", ((e.clientX - r.left) / (r.width || 1) * 100).toFixed(1) + "%");
+        el.style.setProperty("--my", ((e.clientY - r.top) / (r.height || 1) * 100).toFixed(1) + "%");
+      }, { passive: true });
+    });
+  }
+
   /* ---------- public API ---------- */
   function mount(root) {
     mountLotties(root);
@@ -415,11 +430,12 @@
     tilt(root);
     flips(root);
     touchify(root);
+    spotlight(root);
     scrollDepth(root);
     collectParallax();
     collectFades();
     // second pass after layout settles (fonts / images)
-    setTimeout(() => { collectParallax(); collectFades(); reveal(root); touchify(root); }, 220);
+    setTimeout(() => { collectParallax(); collectFades(); reveal(root); touchify(root); spotlight(root); }, 220);
   }
 
   window.Motion = {

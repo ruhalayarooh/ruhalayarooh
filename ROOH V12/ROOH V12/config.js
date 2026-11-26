@@ -52,5 +52,14 @@ window.ROOH_CONFIG = {
   EMAIL_ENABLED: true,
 
   /* Shown in the footer of every e-mail Rooh sends. */
-  MAIL_REPLY_TO: "ruhalayarooh@gmail.com"
+  MAIL_REPLY_TO: "ruhalayarooh@gmail.com",
+
+  /* ---- Seminary Library Website URL ----
+     Paste your seminary library website link here (or edit it inside
+     Admin Console -> Content -> Seminary Library website URL). */
+  LIBRARY_URL: "",
+
+  /* ---- About Seminary Drone Video ----
+     Hosted on Cloudflare R2 (can also be edited in-app via About Seminary -> Edit Video). */
+  SEMINARY_VIDEO_URL: "https://pub-5d10a5e91a684f6999a16b03deeed898.r2.dev/seminary/Drone%20Video-Ruhalaya%202025%20(Web).mp4"
 };

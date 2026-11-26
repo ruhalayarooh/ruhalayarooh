@@ -12,10 +12,14 @@
   "use strict";
   const { auth, users, duties, ui, util, config } = Rooh;
 
-  const ROLE_ORDER = ["admin", "father", "workmaster", "uploader", "staff", "brother"];
+  /* System control accounts (Administrator, Uploader, Work Master, Vehicle Master,
+     Display Board) are excluded from the community Directory. */
+  const HIDDEN_ROLES = ["admin", "uploader", "workmaster", "vehiclemaster", "viewer", "public"];
+  const ROLE_ORDER = ["father", "staff", "brother"];
   const ROLE_TITLE = {
-    admin: "Administration", father: "Fathers & Formation Staff", workmaster: "Work Masters",
-    uploader: "Media & Content Team", staff: "Non-Teaching Staff", brother: "Brothers"
+    father: "Fathers & Formation Staff",
+    staff: "Non-Teaching Staff",
+    brother: "Brothers"
   };
 
   let state = { q: "", role: "all", batch: "all", view: "cards" };
@@ -100,7 +104,7 @@
     Rooh.live(false);
     const canEdit = auth.can("directory.edit");
 
-    const all = users.active().filter(u => u.role !== "viewer");
+    const all = users.active().filter(u => HIDDEN_ROLES.indexOf(u.role) < 0);
     const roleCounts = {};
     ROLE_ORDER.forEach(r => roleCounts[r] = all.filter(u => u.role === r).length);
 

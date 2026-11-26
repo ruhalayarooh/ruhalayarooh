@@ -177,3 +177,40 @@ body { overscroll-behavior-y: contain; }
 [data-theme="light"] .spark::after {
   background: linear-gradient(110deg, transparent, rgba(3,105,161,.10), transparent);
 }
+
+/* ---------- interactive pointer spotlight & premium shimmer ---------- */
+.spot-card { position: relative; }
+.spot-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgba(125, 211, 252, .16), transparent 65%);
+  transition: opacity .3s ease;
+  z-index: 0;
+}
+.spot-card:hover::before { opacity: 1; }
+[data-theme="light"] .spot-card::before {
+  background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgba(14, 116, 168, .10), transparent 65%);
+}
+
+.word-of-god, .lib-portal-card {
+  overflow: hidden;
+}
+.word-of-god::after, .lib-portal-card::after {
+  content: "";
+  position: absolute;
+  top: -40%;
+  bottom: -40%;
+  width: 36%;
+  left: -45%;
+  background: linear-gradient(105deg, transparent, rgba(255, 255, 255, .10), transparent);
+  animation: sheen 8s var(--ease) infinite;
+  pointer-events: none;
+  z-index: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .spot-card::before, .word-of-god::after, .lib-portal-card::after { display: none; }
+}

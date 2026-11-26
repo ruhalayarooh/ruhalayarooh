@@ -1,0 +1,9 @@
+# Large raw/duplicate video files (uploaded to Cloudflare R2 instead of Git)
+ROOH V12/Drone Video-Ruhalaya 2025.mp4
+ROOH V12/Drone Video-Ruhalaya 2025 (Web).mp4
+
+# OS & Node artifacts
+node_modules/
+.DS_Store
+Thumbs.db
+*.log

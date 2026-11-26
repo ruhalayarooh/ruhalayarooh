@@ -1,11 +1,11 @@
 /* Rooh — Service Worker (Intelligent caching: Stale-While-Revalidate for static assets,
    Network-first for app shell & config, zero cache for Netlify functions). */
-const CACHE = "rooh-v13";
+const CACHE = "rooh-v14";
 const CORE = [
   "index.html", "manifest.json", "config.js",
-  "css/base.css", "css/motion.css", "css/modules.css",
+  "css/base.css", "css/motion.css", "css/modules.css", "css/icons.css",
   "js/supabase-lite.js",
-  "js/lottie-anims.js", "js/motion.js", "js/data.js", "js/rbac.js", "js/security.js", "js/ui.js",
+  "js/lottie-anims.js", "js/motion.js", "js/data.js", "js/rbac.js", "js/security.js", "js/icons.js", "js/ui.js",
   "js/files.js", "js/mail.js", "js/backend.js",
   "js/game.js", "js/directory.js", "js/conference.js", "js/timetable.js",
   "js/duty.js", "js/modules.js", "js/admin.js", "js/migrate.js",
@@ -30,8 +30,9 @@ self.addEventListener("fetch", e => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  /* Serverless functions are never cached */
+  /* Serverless functions and large range/video streams are never cached */
   if (url.pathname.indexOf("/.netlify/") === 0) return;
+  if (req.headers.has("range") || /\.(mp4|webm|mov|m4v)$/i.test(url.pathname)) return;
 
   const isHtmlOrConfig = url.pathname === "/" || url.pathname.endsWith("/index.html") || url.pathname.endsWith("/config.js");
 

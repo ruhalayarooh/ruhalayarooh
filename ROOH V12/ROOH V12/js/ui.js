@@ -196,6 +196,241 @@
     return raw.replace("<svg", '<svg class="' + esc(cls) + '"');
   }
 
+  function animIcon(name, cls) {
+    if (Rooh.icons && Rooh.icons.animIcon) return Rooh.icons.animIcon(name, cls);
+    return icon(name, cls);
+  }
+
+  function wordOfGod(cls) {
+    const verse = (Rooh.t ? Rooh.t("word.verse") : "") ||
+      "Whatever your task, put yourselves into it, as done for the Lord and not for your Masters.";
+    const ref = (Rooh.t ? Rooh.t("word.ref") : "") || "Colossians 3:23";
+    return '<div class="word-of-god ' + (cls || "") + '" data-reveal>' +
+      '<div class="wog-kicker">' + animIcon("scripture", "sm") + ' <span>Word of God</span></div>' +
+      '<blockquote class="wog-text">“' + esc(verse) + '”</blockquote>' +
+      '<div class="wog-ref">— ' + esc(ref) + '</div>' +
+      '</div>';
+  }
+
+  function resolveLibraryUrl() {
+    const saved = (Rooh.texts && Rooh.texts.saved) ? Rooh.texts.saved()["seminary.libraryUrl"] : "";
+    const fromCfg = (window.ROOH_CONFIG && window.ROOH_CONFIG.LIBRARY_URL) || "";
+    const fromText = Rooh.t ? Rooh.t("seminary.libraryUrl") : "";
+    const raw = String(saved || fromCfg || fromText || "").trim();
+    if (!raw) return "";
+    if (/^https?:\/\//i.test(raw)) return raw;
+    return "https://" + raw;
+  }
+
+  function libraryCard(opts) {
+    const o = opts || {};
+    const url = resolveLibraryUrl();
+    const title = (Rooh.t ? Rooh.t("seminary.libraryTitle") : "") || "Seminary Library";
+    const desc = (Rooh.t ? Rooh.t("seminary.libraryDesc") : "") ||
+      "Access the Ruhalaya Major Seminary library portal, digital catalogue, e-books and research resources.";
+    const canEdit = !o.public && auth && auth.can && auth.can("settings.manage");
+
+    return '<section class="glass card-lg lib-portal-card' + (o.cls ? " " + o.cls : "") + '" data-reveal>' +
+      '<div class="lib-portal-lottie" data-lottie="book" data-lottie-speed="0.5"></div>' +
+      '<div class="lib-portal-inner">' +
+      '<div class="row-between">' +
+      '<div class="kicker">' + animIcon("library", "sm") + ' <span>Ruhalaya Library</span></div>' +
+      '<span class="pill sm ' + (url ? "green" : "amber") + '">' + (url ? "Online Portal" : "Link Ready") + '</span>' +
+      '</div>' +
+      '<h3 class="lib-portal-title">' + esc(title) + '</h3>' +
+      '<p class="muted lib-portal-desc">' + esc(desc) + '</p>' +
+      '<div class="lib-portal-actions">' +
+      (url
+        ? '<a class="btn btn-primary" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' +
+          animIcon("external", "sm") + ' <span>Open Seminary Library</span></a>'
+        : '<div class="lib-portal-placeholder">' +
+          '<span class="tiny muted">Library website link can be added anytime in <b>config.js</b> or <b>Admin Console → Content</b>.</span>' +
+          '</div>') +
+      (canEdit ? '<button class="btn btn-sm" type="button" data-lib-edit="1">' +
+        animIcon("ttmanage", "sm") + ' <span>' + (url ? "Edit Library Link" : "Add Library Link") + '</span></button>' : "") +
+      (!o.public && !o.hideNotes ? '<button class="btn btn-sm" type="button" data-nav="#/notes">' +
+        animIcon("notes", "sm") + ' <span>Class Notes</span></button>' : "") +
+      '</div></div></section>';
+  }
+
+  function wireLibrary(root) {
+    (root || document).querySelectorAll("[data-lib-edit]").forEach(btn => {
+      if (btn.dataset.libWired === "1") return;
+      btn.dataset.libWired = "1";
+      btn.addEventListener("click", () => {
+        const cur = resolveLibraryUrl();
+        modal({
+          title: "Seminary Library Website",
+          subtitle: "Link shown across all dashboards",
+          okText: "Save Library Link",
+          body: '<div class="stack">' +
+            '<div class="field"><label class="lbl">Library Website URL</label>' +
+            '<input class="input" id="libUrlInp" value="' + esc(cur) + '" placeholder="https://library.ruhalaya.org" autocapitalize="none"></div>' +
+            '<p class="hint">Everyone logged in (and guests) will see a one-tap button to open the seminary library website.</p>' +
+            '</div>',
+          onOk: () => {
+            const val = (document.getElementById("libUrlInp").value || "").trim();
+            if (val && !/^https?:\/\//i.test(val)) {
+              toast("Please enter a valid URL starting with http:// or https://", "err");
+              return;
+            }
+            if (Rooh.texts && Rooh.texts.set) Rooh.texts.set("seminary.libraryUrl", val);
+            if (Rooh.audit && auth.user && auth.user()) {
+              Rooh.audit.log(auth.user().name, val ? "Updated Seminary Library URL" : "Cleared Seminary Library URL");
+            }
+            closeModal();
+            toast(val ? "Seminary Library link saved" : "Library link cleared", "ok");
+            if (Rooh.route) Rooh.route();
+          }
+        });
+      });
+    });
+  }
+
+  function resolveSeminaryVideo() {
+    const saved = (Rooh.settings && Rooh.settings.get) ? (Rooh.settings.get().aboutVideo || "") : "";
+    const cfgUrl = (window.ROOH_CONFIG && window.ROOH_CONFIG.SEMINARY_VIDEO_URL) || "";
+    return String(saved || cfgUrl || "assets/ruhalaya-drone-2025.mp4").trim();
+  }
+
+  function seminaryVideoCard(opts) {
+    const o = opts || {};
+    const src = resolveSeminaryVideo();
+    const title = (Rooh.t ? Rooh.t("seminary.videoTitle") : "") || "Ruhalaya Campus — Aerial View 2025";
+    const canEdit = !o.public && auth && !auth.isPublic() &&
+      (auth.can("settings.manage") || auth.can("gallery.upload"));
+    return '<figure class="about-video-card glass' + (o.cls ? " " + o.cls : "") + '" data-reveal>' +
+      '<div class="about-video-head">' +
+      '<div class="kicker">' + animIcon("video", "sm") + ' <span>Seminary Film</span></div>' +
+      '<div class="about-video-actions">' +
+      '<span class="pill sm gold">Drone View 2025</span>' +
+      (canEdit ? '<button class="btn btn-sm" type="button" data-vid-edit="1">✏️ Edit Video</button>' : "") +
+      '<button class="btn btn-sm btn-ghost" type="button" data-vid-fs="1">⛶ Theatre</button>' +
+      '</div></div>' +
+      '<div class="about-video-frame">' +
+      '<video class="about-video-player" src="' + esc(src) + '" controls autoplay muted loop playsinline preload="metadata" poster="assets/logo.png"></video>' +
+      '</div>' +
+      '<figcaption class="about-video-cap">' +
+      '<div class="about-video-title">' + esc(title) + '</div>' +
+      '<div class="tiny muted">Ruhalaya Major Seminary · Ujjain</div>' +
+      '</figcaption></figure>';
+  }
+
+  function editSeminaryVideoModal() {
+    if (!auth || !(auth.can("settings.manage") || auth.can("gallery.upload"))) {
+      toast("Only the Administrator or Media Uploader can edit the seminary video.", "err");
+      return;
+    }
+    const st = (Rooh.settings && Rooh.settings.get) ? Rooh.settings.get() : {};
+    const curUrl = st.aboutVideo || "";
+    const curTitle = (Rooh.t ? Rooh.t("seminary.videoTitle") : "") || "Ruhalaya Campus — Aerial View 2025";
+    const hasCloud = !!(Rooh.store && Rooh.store.remote && Rooh.files && Rooh.files.upload);
+
+    modal({
+      title: "Edit Seminary Video",
+      subtitle: "Shown always in About Seminary",
+      okText: "Save Video",
+      body: '<div class="stack">' +
+        '<div class="field"><label class="lbl">Video Title</label>' +
+        '<input class="input" id="svTitle" value="' + esc(curTitle) + '" placeholder="e.g. Ruhalaya Campus — Aerial View 2025"></div>' +
+        '<div class="field"><label class="lbl">Video URL (Cloudflare R2 or assets path)</label>' +
+        '<input class="input" id="svUrl" value="' + esc(curUrl) + '" placeholder="https://pub-....r2.dev/seminary/ruhalaya-drone-2025.mp4" autocapitalize="none"></div>' +
+        '<button class="btn" type="button" id="svPick">' +
+        (hasCloud ? "📤 Upload video file to Cloudflare R2" : "📤 Choose a video file") + '</button>' +
+        '<div class="hint" id="svStatus">' +
+        (curUrl ? "Custom video is currently active." : "Leave URL blank to use the default video from config.js / assets.") +
+        '</div>' +
+        (curUrl ? '<button class="btn btn-sm btn-ghost" type="button" id="svReset">↺ Restore default seminary video</button>' : "") +
+        '</div>',
+      onMount: (r) => {
+        const urlInp = r.querySelector("#svUrl");
+        const statusEl = r.querySelector("#svStatus");
+        const pickBtn = r.querySelector("#svPick");
+        const rstBtn = r.querySelector("#svReset");
+
+        if (rstBtn) {
+          rstBtn.addEventListener("click", () => {
+            urlInp.value = "";
+            statusEl.textContent = "Cleared — press Save Video to restore the default seminary video.";
+          });
+        }
+
+        pickBtn.addEventListener("click", () => {
+          const inp = document.createElement("input");
+          inp.type = "file";
+          inp.accept = "video/mp4,video/webm,video/quicktime,video/*";
+          inp.addEventListener("change", async () => {
+            const f = inp.files && inp.files[0];
+            if (!f) return;
+            if (hasCloud) {
+              pickBtn.disabled = true;
+              statusEl.textContent = "Uploading " + f.name + " (" + (f.size / 1048576).toFixed(1) + " MB) to Cloudflare R2…";
+              try {
+                const up = await Rooh.files.upload(f, { folder: "seminary", name: "seminary-video" });
+                urlInp.value = up.url;
+                statusEl.textContent = "Uploaded to Cloudflare R2. Press Save Video to publish.";
+                toast("Video uploaded to R2", "ok");
+              } catch (err) {
+                statusEl.textContent = "Upload failed: " + (err.message || err);
+                toast(err.message || "Video upload failed", "err");
+              } finally {
+                pickBtn.disabled = false;
+              }
+            } else {
+              if (f.size > 4 * 1024 * 1024) {
+                toast("In local mode, upload the video to Cloudflare R2 and paste its URL above.", "err");
+                statusEl.textContent = "File is over 4 MB — upload it to Cloudflare R2 and paste the public URL above.";
+                return;
+              }
+              const fr = new FileReader();
+              fr.onload = () => {
+                urlInp.value = fr.result;
+                statusEl.textContent = "Video loaded (" + f.name + "). Press Save Video to apply.";
+              };
+              fr.readAsDataURL(f);
+            }
+          });
+          inp.click();
+        });
+      },
+      onOk: () => {
+        const nextUrl = (document.getElementById("svUrl").value || "").trim();
+        const nextTitle = (document.getElementById("svTitle").value || "").trim();
+        if (nextUrl && !/^https?:\/\//i.test(nextUrl) && !/^assets\//i.test(nextUrl) && !/^data:video\//i.test(nextUrl)) {
+          toast("Video URL must start with https://, http://, or assets/.", "err");
+          return;
+        }
+        if (Rooh.settings && Rooh.settings.save) Rooh.settings.save({ aboutVideo: nextUrl });
+        if (Rooh.texts && Rooh.texts.set) Rooh.texts.set("seminary.videoTitle", nextTitle);
+        if (Rooh.audit && auth.user && auth.user()) {
+          Rooh.audit.log(auth.user().name, nextUrl ? "Updated the About Seminary video" : "Restored the default About Seminary video");
+        }
+        closeModal();
+        toast("Seminary video saved", "ok");
+        if (Rooh.route) Rooh.route();
+      }
+    });
+  }
+
+  function wireVideoCards(root) {
+    (root || document).querySelectorAll("[data-vid-fs]").forEach(btn => {
+      if (btn.dataset.vidWired === "1") return;
+      btn.dataset.vidWired = "1";
+      btn.addEventListener("click", () => {
+        const card = btn.closest(".about-video-card");
+        const vid = card ? card.querySelector("video") : null;
+        const src = vid ? vid.getAttribute("src") : resolveSeminaryVideo();
+        const title = (Rooh.t ? Rooh.t("seminary.videoTitle") : "") || "Ruhalaya Campus — Aerial View 2025";
+        viewFile({ src, name: title, downloadName: "Drone Video-Ruhalaya 2025.mp4", kind: "video", ext: "MP4" });
+      });
+    });
+    (root || document).querySelectorAll("[data-vid-edit]").forEach(btn => {
+      if (btn.dataset.vidEditWired === "1") return;
+      btn.dataset.vidEditWired = "1";
+      btn.addEventListener("click", () => editSeminaryVideoModal());
+    });
+  }
+
   function back(label, hash) {
     return '<button class="btn btn-sm btn-ghost" data-nav="' + esc(hash) + '" style="margin-bottom:12px">← ' + esc(label) + '</button>';
   }
@@ -471,19 +706,19 @@
     const showBack = ROOTS.indexOf(h) < 0;
     el.innerHTML =
       '<div class="tb-left">' +
-      (showBack ? '<button class="icon-btn tb-back" data-act="goback" title="Back">←</button>' : "") +
+      (showBack ? '<button class="icon-btn tb-back" data-act="goback" title="Back" aria-label="Back">' + animIcon("back") + '</button>' : "") +
       '<div class="tb-logo" data-nav="#/' + (isPub ? "public" : "dashboard") + '"><img src="assets/logo.png" alt="Rooh"></div>' +
       '<div class="tb-title"><h1>Rooh</h1>' +
       '<div class="sub">' + esc(isPub ? "Public View" : auth.roleById(role).label + " · " + (u ? u.name.split(" ")[0] : "")) + '</div></div>' +
       '</div>' +
       '<div class="tb-right">' +
-      ((u && u.role === "admin") ? '<button class="icon-btn" data-act="roleSwitch" title="View as another role">👁️</button>' : "") +
-      '<button class="icon-btn" data-act="theme" title="Switch theme">' + (document.documentElement.dataset.theme === "light" ? "🌙" : "☀️") + '</button>' +
+      ((u && u.role === "admin") ? '<button class="icon-btn" data-act="roleSwitch" title="View as another role" aria-label="View as another role">' + animIcon("eye") + '</button>' : "") +
+      '<button class="icon-btn" data-act="theme" title="Switch theme" aria-label="Switch theme">' + animIcon(document.documentElement.dataset.theme === "light" ? "moon" : "sun") + '</button>' +
       (isPub ? "" :
-        '<button class="icon-btn" data-nav="#/notifications" title="Notifications">🔔' +
+        '<button class="icon-btn" data-nav="#/notifications" title="Notifications" aria-label="Notifications">' + animIcon("bell", unread ? "ringing" : "") +
         (unread ? '<span class="badge-dot">' + (unread > 9 ? "9+" : unread) + '</span>' : "") + '</button>') +
       (isPub ? '<button class="btn btn-sm btn-primary" data-act="logout">Sign in</button>' :
-        '<button class="icon-btn" data-act="menu" title="Menu">☰</button>') +
+        '<button class="icon-btn" data-act="menu" title="Menu" aria-label="Menu">' + animIcon("menu") + '</button>') +
       '</div>';
   }
 
@@ -510,6 +745,7 @@
     avatar, empty, sect, back, pwField, wirePw, roleChip, mgmtChips, fmtBirth, wireAddOption,
     pickImage, download, downloadSrc, downloadAll, viewFile, mimeOf, isDataUrl,
     topbar, tabbar, previewBanner,
-    icon, toggleSwitch, socialBar, loader, playChime
+    icon, animIcon, svg: ICONS, toggleSwitch, socialBar, loader, playChime,
+    wordOfGod, libraryCard, wireLibrary, seminaryVideoCard, wireVideoCards, editSeminaryVideoModal
   };
 })();

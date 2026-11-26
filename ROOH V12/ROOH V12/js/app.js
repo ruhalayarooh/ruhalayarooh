@@ -14,29 +14,29 @@
 
   /* ---------------- module registry ---------------- */
   const MODULES = [
-    { id: "duty", label: "DutyBoard", icon: "📋", hash: "#/duty", count: () => myDutyCount() , group: "house" },
-    { id: "directory", label: "Directory", icon: "🕊️", hash: "#/directory", count: () => users.active().filter(u => u.role !== "viewer").length , group: "house" },
-    { id: "calendar", label: "Calendar", icon: "📅", hash: "#/calendar", count: () => events.upcoming(99).length , group: "life" },
-    { id: "prayer", label: "Prayer", icon: "🕯️", hash: "#/prayer", count: () => prayers.all().length , group: "life" },
-    { id: "timetable", label: "Timetable", icon: "🗓️", hash: "#/timetable" , group: "life" },
-    { id: "conference", label: "Spiritual Conference", icon: "🕯️", hash: "#/conference", perm: "conference.book" , group: "life" },
-    { id: "gallery", label: "Gallery", icon: "🖼️", hash: "#/gallery", count: () => albums.all().length , group: "memory" },
-    { id: "notes", label: "Class Notes", icon: "📚", hash: "#/notes", count: () => Rooh.notes.all().length , group: "study" },
-    { id: "notices", label: "Notices", icon: "📢", hash: "#/notices", count: () => notices.all().length , group: "house" },
-    { id: "documents", label: "Documents", icon: "📄", hash: "#/documents", count: () => docs.all().length , group: "study" },
-    { id: "vehicles", label: "Vehicles", icon: "🚐", hash: "#/vehicles", count: () => vehicles.all().length , group: "house" },
-    { id: "chronicle", label: "Chronicle", icon: "📖", hash: "#/chronicle", count: () => chronicle.all().length , group: "memory" },
-    { id: "profile", label: "My Profile", icon: "👤", hash: "#/profile" , group: "me" },
-    { id: "upload", label: "Upload Centre", icon: "📤", hash: "#/upload", perm: "gallery.upload" , group: "studio" },
-    { id: "batches", label: "Batches & Names", icon: "🎓", hash: "#/batches", perm: "batch.manage", count: () => Rooh.config.BATCHES.length , group: "studio" },
-    { id: "rollphotos", label: "Photos by Roll No", icon: "📸", hash: "#/rollphotos", perm: "directory.edit", count: () => users.active().filter(u => u.role !== "viewer" && !u.photo).length , group: "studio" },
-    { id: "ttmanage", label: "Timetable Management", icon: "🛠️", hash: "#/ttmanage", perm: "timetable.manage" , group: "studio" },
-    { id: "anon", label: "Anonymous Message", icon: "🎭", hash: "#/anon", perm: "notify.anon" , group: "me" },
-    { id: "admin", label: "Admin Console", icon: "👑", hash: "#/admin", perm: "roles.manage" , group: "studio" },
-    { id: "board", label: "Display Board", icon: "📺", hash: "#/board", perm: "board.view" , group: "house" },
-    { id: "games", label: "Free Time", icon: "🎮", hash: "#/games" , group: "me" },
-    { id: "about", label: "Seminary", icon: "⛪", hash: "#/about" , group: "me" },
-    { id: "health", label: "Health & Security", icon: "🛡️", hash: "#/health", perm: "roles.manage", group: "studio" }
+    { id: "duty", label: "DutyBoard", icon: ui.animIcon("duty"), hash: "#/duty", count: () => myDutyCount() , group: "house" },
+    { id: "directory", label: "Directory", icon: ui.animIcon("directory"), hash: "#/directory", count: () => users.active().filter(u => ["father", "staff", "brother"].indexOf(u.role) >= 0).length , group: "house" },
+    { id: "calendar", label: "Calendar", icon: ui.animIcon("calendar"), hash: "#/calendar", count: () => events.upcoming(99).length , group: "life" },
+    { id: "prayer", label: "Prayer", icon: ui.animIcon("prayer"), hash: "#/prayer", count: () => prayers.all().length , group: "life" },
+    { id: "timetable", label: "Timetable", icon: ui.animIcon("timetable"), hash: "#/timetable" , group: "life" },
+    { id: "conference", label: "Spiritual Conference", icon: ui.animIcon("conference"), hash: "#/conference", perm: "conference.book" , group: "life" },
+    { id: "gallery", label: "Gallery", icon: ui.animIcon("gallery"), hash: "#/gallery", count: () => albums.all().length , group: "memory" },
+    { id: "notes", label: "Class Notes", icon: ui.animIcon("notes"), hash: "#/notes", count: () => Rooh.notes.all().length , group: "study" },
+    { id: "notices", label: "Notices", icon: ui.animIcon("notices"), hash: "#/notices", count: () => notices.all().length , group: "house" },
+    { id: "documents", label: "Documents", icon: ui.animIcon("documents"), hash: "#/documents", count: () => docs.all().length , group: "study" },
+    { id: "vehicles", label: "Vehicles", icon: ui.animIcon("vehicles"), hash: "#/vehicles", count: () => vehicles.all().length , group: "house" },
+    { id: "chronicle", label: "Chronicle", icon: ui.animIcon("chronicle"), hash: "#/chronicle", count: () => chronicle.all().length , group: "memory" },
+    { id: "profile", label: "My Profile", icon: ui.animIcon("profile"), hash: "#/profile" , group: "me" },
+    { id: "upload", label: "Upload Centre", icon: ui.animIcon("upload"), hash: "#/upload", perm: "gallery.upload" , group: "studio" },
+    { id: "batches", label: "Batches & Names", icon: ui.animIcon("batches"), hash: "#/batches", perm: "batch.manage", count: () => Rooh.config.BATCHES.length , group: "studio" },
+    { id: "rollphotos", label: "Photos by Roll No", icon: ui.animIcon("rollphotos"), hash: "#/rollphotos", perm: "directory.edit", count: () => users.active().filter(u => u.role !== "viewer" && !u.photo).length , group: "studio" },
+    { id: "ttmanage", label: "Timetable Management", icon: ui.animIcon("ttmanage"), hash: "#/ttmanage", perm: "timetable.manage" , group: "studio" },
+    { id: "anon", label: "Anonymous Message", icon: ui.animIcon("anon"), hash: "#/anon", perm: "notify.anon" , group: "me" },
+    { id: "admin", label: "Admin Console", icon: ui.animIcon("admin"), hash: "#/admin", perm: "roles.manage" , group: "studio" },
+    { id: "board", label: "Display Board", icon: ui.animIcon("board"), hash: "#/board", perm: "board.view" , group: "house" },
+    { id: "games", label: "Free Time", icon: ui.animIcon("games"), hash: "#/games" , group: "me" },
+    { id: "about", label: "Seminary", icon: ui.animIcon("about"), hash: "#/about" , group: "me" },
+    { id: "health", label: "Health & Security", icon: ui.animIcon("health"), hash: "#/health", perm: "roles.manage", group: "studio" }
   ];
   Rooh.MODULES = MODULES;
 
@@ -61,20 +61,20 @@
     public: ["public", "directory", "gallery", "chronicle", "about"]
   };
   const TAB_META = {
-    dashboard: { icon: "🏠", label: "Home", hash: "#/dashboard" },
-    duty: { icon: "📋", label: "Duties", hash: "#/duty" },
-    directory: { icon: "🕊️", label: "Directory", hash: "#/directory" },
-    admin: { icon: "👑", label: "Admin", hash: "#/admin" },
-    upload: { icon: "📤", label: "Upload", hash: "#/upload" },
-    gallery: { icon: "🖼️", label: "Gallery", hash: "#/gallery" },
-    notices: { icon: "📢", label: "Notices", hash: "#/notices" },
-    calendar: { icon: "📅", label: "Calendar", hash: "#/calendar" },
-    vehicles: { icon: "🚐", label: "Vehicles", hash: "#/vehicles" },
-    chronicle: { icon: "📖", label: "Chronicle", hash: "#/chronicle" },
-    about: { icon: "⛪", label: "About", hash: "#/about" },
-    board: { icon: "📺", label: "Board", hash: "#/board" },
-    public: { icon: "🏠", label: "Home", hash: "#/public" },
-    more: { icon: "⋯", label: "More", hash: "#/more" }
+    dashboard: { icon: ui.animIcon("home"), label: "Home", hash: "#/dashboard" },
+    duty: { icon: ui.animIcon("duty"), label: "Duties", hash: "#/duty" },
+    directory: { icon: ui.animIcon("directory"), label: "Directory", hash: "#/directory" },
+    admin: { icon: ui.animIcon("admin"), label: "Admin", hash: "#/admin" },
+    upload: { icon: ui.animIcon("upload"), label: "Upload", hash: "#/upload" },
+    gallery: { icon: ui.animIcon("gallery"), label: "Gallery", hash: "#/gallery" },
+    notices: { icon: ui.animIcon("notices"), label: "Notices", hash: "#/notices" },
+    calendar: { icon: ui.animIcon("calendar"), label: "Calendar", hash: "#/calendar" },
+    vehicles: { icon: ui.animIcon("vehicles"), label: "Vehicles", hash: "#/vehicles" },
+    chronicle: { icon: ui.animIcon("chronicle"), label: "Chronicle", hash: "#/chronicle" },
+    about: { icon: ui.animIcon("about"), label: "About", hash: "#/about" },
+    board: { icon: ui.animIcon("board"), label: "Board", hash: "#/board" },
+    public: { icon: ui.animIcon("home"), label: "Home", hash: "#/public" },
+    more: { icon: ui.animIcon("more"), label: "More", hash: "#/more" }
   };
 
   /* ---------------- render plumbing ---------------- */
@@ -86,6 +86,8 @@
     if (Rooh.stopLive) Rooh.stopLive();
     view.innerHTML = '<div class="screen">' + html + '</div>';
     ui.wirePw(view);
+    if (ui.wireLibrary) ui.wireLibrary(view);
+    if (ui.wireVideoCards) ui.wireVideoCards(view);
     Motion.mount(view);
     if (!(opts && opts.keepScroll)) window.scrollTo(0, 0);
     document.getElementById("topbar").classList.remove("hidden");
@@ -366,6 +368,7 @@
       '<div class="login-sub">' + ui.esc(Rooh.t("login.sub")) + '</div>' +
       '<div class="seminary-name"><span class="ln">' + ui.esc(Rooh.t("login.line1")) + '</span><span class="ln">' + ui.esc(Rooh.t("login.line2")) + '</span></div>' +
       '<div class="live-verse in" id="liveVerse">' + ui.esc(LIVE_LINES()[0] || "") + '</div>' +
+      ui.wordOfGod("wog-login") +
       '<p class="login-tag">' + ui.esc(Rooh.t("login.tag")) + '</p>' +
       '<div class="login-err-msg" id="loginErrMsg" style="display:none" role="alert"></div>' +
       '<form class="login-form login-form-modern" id="loginForm" autocomplete="on">' +
@@ -527,40 +530,31 @@
     const unread = notifs.unread(u.id).length;
 
     const stats = role === "admin" ? [
-      { ic: "👥", n: users.active().filter(x => x.role !== "viewer").length, c: "Accounts", hash: "#/admin" },
-      { ic: "📋", n: duties.all().length, c: "Duties", hash: "#/duty" },
-      { ic: "🔔", n: notifs.all().length, c: "Notifications", hash: "#/notifications" },
-      { ic: "🗂️", n: Rooh.audit.all().length, c: "Audit entries", hash: "#/admin" }
+      { ic: ui.animIcon("users"), n: users.active().filter(x => x.role !== "viewer").length, c: "Accounts", hash: "#/admin" },
+      { ic: ui.animIcon("duty"), n: duties.all().length, c: "Duties", hash: "#/duty" },
+      { ic: ui.animIcon("bell", unread ? "ringing" : ""), n: notifs.all().length, c: "Notifications", hash: "#/notifications" },
+      { ic: ui.animIcon("documents"), n: Rooh.audit.all().length, c: "Audit entries", hash: "#/admin" }
     ] : role === "workmaster" ? [
-      { ic: "📅", n: duties.today().length, c: "Today's works", hash: "#/duty" },
-      { ic: "🗓️", n: duties.upcoming().length, c: "Upcoming", hash: "#/duty" },
-      { ic: "🕊️", n: users.brothers().length, c: "Brothers", hash: "#/directory" },
-      { ic: "🧑‍🤝‍🧑", n: duties.today().reduce((m, d) => m + duties.assignedIds(d).length, 0), c: "On duty today", hash: "#/duty/workers" }
+      { ic: ui.animIcon("duty"), n: duties.today().length, c: "Today's works", hash: "#/duty" },
+      { ic: ui.animIcon("calendar"), n: duties.upcoming().length, c: "Upcoming", hash: "#/duty" },
+      { ic: ui.animIcon("directory"), n: users.brothers().length, c: "Brothers", hash: "#/directory" },
+      { ic: ui.animIcon("users"), n: duties.today().reduce((m, d) => m + duties.assignedIds(d).length, 0), c: "On duty today", hash: "#/duty/workers" }
     ] : role === "vehiclemaster" ? [
-      { ic: "🚐", n: vehicles.all().length, c: "Vehicles", hash: "#/vehicles" },
-      { ic: "🔴", n: bookings.all().filter(b => b.status === "booked").length, c: "On the road", hash: "#/vehicles" },
-      { ic: "🟢", n: vehicles.all().filter(v => v.status === "available" && !bookings.all().some(b => b.vehicleId === v.id && b.status === "booked")).length, c: "Available", hash: "#/vehicles" },
-      { ic: "🗂️", n: bookings.all().filter(b => b.status !== "booked").length, c: "Journeys logged", hash: "#/vehicles/logs" }
+      { ic: ui.animIcon("vehicles"), n: vehicles.all().length, c: "Vehicles", hash: "#/vehicles" },
+      { ic: ui.animIcon("board"), n: bookings.all().filter(b => b.status === "booked").length, c: "On the road", hash: "#/vehicles" },
+      { ic: ui.animIcon("check"), n: vehicles.all().filter(v => v.status === "available" && !bookings.all().some(b => b.vehicleId === v.id && b.status === "booked")).length, c: "Available", hash: "#/vehicles" },
+      { ic: ui.animIcon("chronicle"), n: bookings.all().filter(b => b.status !== "booked").length, c: "Journeys logged", hash: "#/vehicles/logs" }
     ] : role === "uploader" ? [
-      { ic: "🖼️", n: photos.all().length, c: "Photos", hash: "#/gallery" },
-      { ic: "📚", n: notes.all().length, c: "Class notes", hash: "#/notes" },
-      { ic: "📄", n: docs.all().length, c: "Documents", hash: "#/documents" },
-      { ic: "🕊️", n: users.active().filter(x => x.role !== "viewer").length, c: "Profiles", hash: "#/directory" }
+      { ic: ui.animIcon("gallery"), n: photos.all().length, c: "Photos", hash: "#/gallery" },
+      { ic: ui.animIcon("notes"), n: notes.all().length, c: "Class notes", hash: "#/notes" },
+      { ic: ui.animIcon("documents"), n: docs.all().length, c: "Documents", hash: "#/documents" },
+      { ic: ui.animIcon("directory"), n: users.active().filter(x => ["father", "staff", "brother"].indexOf(x.role) >= 0).length, c: "Profiles", hash: "#/directory" }
     ] : [
-      { ic: "📋", n: myToday.length, c: "My works today", hash: "#/duty" },
-      { ic: "🗓️", n: my.filter(d => d.date > util.todayStr()).length, c: "Upcoming works", hash: "#/duty" },
-      { ic: "📢", n: notices.all().length, c: "Notices", hash: "#/notices" },
-      { ic: "🔔", n: unread, c: "Unread", hash: "#/notifications" }
+      { ic: ui.animIcon("duty"), n: myToday.length, c: "My works today", hash: "#/duty" },
+      { ic: ui.animIcon("calendar"), n: my.filter(d => d.date > util.todayStr()).length, c: "Upcoming works", hash: "#/duty" },
+      { ic: ui.animIcon("notices"), n: notices.all().length, c: "Notices", hash: "#/notices" },
+      { ic: ui.animIcon("bell", unread ? "ringing" : ""), n: unread, c: "Unread", hash: "#/notifications" }
     ];
-
-    const VERSES = [
-      ["The Spirit of the Lord fills the whole world.", "Wisdom 1:7"],
-      ["Where two or three gather in my name, there am I with them.", "Matthew 18:20"],
-      ["Come, Holy Spirit, fill the hearts of your faithful.", "Pentecost Sequence"],
-      ["How good it is when brothers live together in unity.", "Psalm 133:1"],
-      ["Whatever you do, do it for the glory of God.", "1 Corinthians 10:31"]
-    ];
-    const v = VERSES[new Date().getDate() % VERSES.length];
 
     render(
       /* hero */
@@ -578,7 +572,7 @@
       '<span class="pill">' + ui.esc(u.seminaryId) + '</span>' +
       ui.mgmtChips(u) +
       '</div>' +
-      '<div class="verse">“' + ui.esc(v[0]) + '”<span class="ref">' + ui.esc(v[1]) + '</span></div>' +
+      ui.wordOfGod("wog-hero") +
       '</section>' +
 
       /* stats */
@@ -587,6 +581,10 @@
         '<div class="ico">' + s.ic + '</div><div class="num" data-count="' + s.n + '">0</div>' +
         '<div class="cap">' + ui.esc(s.c) + '</div></div>').join("") +
       '</div>' +
+
+      /* seminary library access section (shown on every role dashboard) */
+      ui.sect("Seminary Library") +
+      ui.libraryCard() +
 
       /* what is happening right now, from the timetable */
       (Rooh.timetableCard ? Rooh.timetableCard(u) : "") +
@@ -861,10 +859,11 @@
 
       '<section class="hero' + (shot ? ' hero-tight' : '') + ' about-hero-modern" data-reveal>' +
       '<div class="hero-lottie" data-lottie="dove" data-lottie-speed="0.6"></div>' +
-      '<div class="kicker">' + ui.icon("dove", "mr-6") + 'Ruhalaya Major Seminary</div>' +
+      '<div class="kicker">' + ui.animIcon("directory", "sm") + ' <span>Ruhalaya Major Seminary</span></div>' +
       '<h2>' + ui.esc(S.name) + '</h2>' +
       '<p class="greet-sub">' + ui.esc(S.long) + ' · ' + ui.esc(S.place) + '</p>' +
       '<div class="verse">“' + ui.esc(S.motto) + '”<span class="ref">Rooh · Formation for the Church</span></div>' +
+      ui.wordOfGod("wog-about") +
       '</section>' +
 
       (canShot ? '<div class="chips mt-8">' +
@@ -872,15 +871,18 @@
         (canEditContent ? '<button class="btn btn-sm btn-ghost" data-nav="#/admin">⚙️ Edit Seminary Texts</button>' : "") +
         '</div>' : "") +
 
+      /* Always-visible Seminary Drone Video */
+      '<div class="mt-20">' + ui.seminaryVideoCard() + '</div>' +
+
       /* Quick facts stats grid */
       '<div class="card-grid mt-20" data-reveal>' +
-      [["⛪", "Established", S.established],
-       ["👥", "Community", users.active().filter(u => u.role !== "viewer").length + " members"],
-       ["🏠", "Batches", config.BATCHES.length + " formation batches"],
-       ["🎓", "Dioceses", (config.DIOCESES || []).length + " mission dioceses"],
-       ["✉️", "Email", S.email],
-       ["📞", "Phone", S.phone]].map((r, i) =>
-        '<div class="glass card stat-card-hover" data-reveal="zoom" style="--i:' + i + '"><div style="font-size:22px">' + r[0] + '</div>' +
+      [[ui.animIcon("about", "lg"), "Established", S.established],
+       [ui.animIcon("users", "lg"), "Community", users.active().filter(u => ["father", "staff", "brother"].indexOf(u.role) >= 0).length + " members"],
+       [ui.animIcon("batches", "lg"), "Batches", config.BATCHES.length + " formation batches"],
+       [ui.animIcon("directory", "lg"), "Dioceses", (config.DIOCESES || []).length + " mission dioceses"],
+       [ui.animIcon("notices", "lg"), "Email", S.email],
+       [ui.animIcon("profile", "lg"), "Phone", S.phone]].map((r, i) =>
+        '<div class="glass card stat-card-hover" data-reveal="zoom" style="--i:' + i + '"><div class="about-fact-ic">' + r[0] + '</div>' +
         '<div class="kicker mt-8">' + ui.esc(r[1]) + '</div>' +
         '<div style="font-weight:700;margin-top:4px">' + ui.esc(r[2]) + '</div></div>').join("") +
       '</div>' +

@@ -13,9 +13,9 @@
   const { auth, users, duties, notifs, ui, util, config } = Rooh;
 
   const KINDS = {
-    daily:   { label: "Daily Duty",   icon: "🌅", tone: "green", desc: "Repeats every day for a chosen number of days." },
-    weekly:  { label: "Weekly Duty",  icon: "🗓️", tone: "blue",  desc: "Repeats on chosen weekdays for a number of weeks." },
-    special: { label: "Special Duty", icon: "⭐", tone: "amber", desc: "A one-off work for a feast, programme or emergency." }
+    daily:   { label: "Daily Duty",   icon: ui.animIcon("prayer", "sm"), tone: "green", desc: "Repeats every day for a chosen number of days." },
+    weekly:  { label: "Weekly Duty",  icon: ui.animIcon("calendar", "sm"), tone: "blue",  desc: "Repeats on chosen weekdays for a number of weeks." },
+    special: { label: "Special Duty", icon: ui.animIcon("sparkle", "sm"), tone: "amber", desc: "A one-off work for a feast, programme or emergency." }
   };
   const kindOf = (d) => KINDS[d.kind] ? d.kind : "special";
   function addDays(iso, n) {
@@ -71,6 +71,7 @@
         '<span class="pill gold">' + duties.today().length + ' today</span>' +
         '<span class="pill blue">' + duties.upcoming().length + ' upcoming</span>' +
         '<span class="pill">' + duties.all().length + ' total</span></div>' +
+        ui.wordOfGod("wog-hero") +
         '</section>' +
         ui.sect("Create a work") +
         '<div class="kind-grid">' +
@@ -113,7 +114,9 @@
       '<p class="greet-sub">Everything assigned to you, your batch and the teams you lead.</p>' +
       '<div class="chips hero-badges"><span class="pill gold">' + today.length + ' today</span>' +
       '<span class="pill blue">' + upcoming.length + ' upcoming</span>' +
-      (leading.length ? '<span class="pill lead">★ leading ' + leading.length + '</span>' : "") + '</div></section>' +
+      (leading.length ? '<span class="pill lead">★ leading ' + leading.length + '</span>' : "") + '</div>' +
+      ui.wordOfGod("wog-hero") +
+      '</section>' +
       ui.sect("Today") +
       '<div class="stack">' + (today.map(card).join("") ||
         ui.empty("🌿", "No work assigned for today", "Enjoy your day — check back tomorrow.")) + '</div>' +
@@ -477,6 +480,12 @@
     ui.tabbar(null);
     const rows = duties.today().concat(duties.upcoming());
     const clock = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    const verse = (Rooh.t ? Rooh.t("word.verse") : "") ||
+      "Whatever your task, put yourselves into it, as done for the Lord and not for your Masters.";
+    const ref = (Rooh.t ? Rooh.t("word.ref") : "") || "Colossians 3:23";
+    const libUrl = (Rooh.texts && Rooh.texts.saved ? Rooh.texts.saved()["seminary.libraryUrl"] : "") ||
+      (window.ROOH_CONFIG && window.ROOH_CONFIG.LIBRARY_URL) ||
+      (Rooh.t ? Rooh.t("seminary.libraryUrl") : "");
     document.getElementById("view").innerHTML =
       '<div class="viewer-stage">' +
       '<div class="viewer-bar">' +
@@ -484,9 +493,11 @@
       '<div><div style="font-family:var(--font-display);font-size:22px;font-weight:700">Rooh · Work Board</div>' +
       '<div class="kicker">' + ui.esc(config.SEMINARY.name) + ' · ' + ui.fmtDateLong(util.todayStr()) + '</div></div></div>' +
       '<div class="chips"><span class="pill gold">' + clock + '</span>' +
+      '<span class="pill">' + ui.animIcon("library", "sm") + ' <span>Seminary Library' + (libUrl ? ': ' + ui.esc(libUrl) : ' · Portal Ready') + '</span></span>' +
       '<button class="btn btn-sm" id="fsBtn">⛶ Full screen</button>' +
       '<button class="btn btn-sm btn-ghost" data-act="logout">Exit</button></div>' +
       '</div>' +
+      '<div class="vb-word-bar">' + ui.animIcon("scripture", "sm") + ' <span>“' + ui.esc(verse) + '”</span> <b>— ' + ui.esc(ref) + '</b></div>' +
       '<div class="viewer-board"><div class="vb-grid" id="vbGrid">' +
       (rows.length ? rows.map(d => {
         const ids = duties.assignedIds(d);

@@ -21,7 +21,7 @@
     Rooh.render(
       '<section class="hero" data-reveal>' +
       '<div class="hero-lottie" data-lottie="spark" data-lottie-speed="0.5"></div>' +
-      '<div class="kicker">Notice Board</div><h2>Announcements</h2>' +
+      '<div class="kicker">' + ui.animIcon("notices", "sm") + ' <span>Notice Board</span></div><h2>Announcements</h2>' +
       '<p class="greet-sub">' + list.length + ' notices · ' + list.filter(n => n.pinned).length + ' pinned.</p></section>' +
       (canPub ? '<button class="btn btn-primary btn-block mt-14" id="nAdd">＋ Publish a notice</button>' : "") +
       '<div class="stack mt-20">' +
@@ -101,7 +101,7 @@
     const cats = Array.from(new Set(list.map(d => d.cat)));
 
     Rooh.render(
-      '<section class="hero" data-reveal><div class="kicker">Documents</div><h2>Files & Timetables</h2>' +
+      '<section class="hero" data-reveal><div class="kicker">' + ui.animIcon("documents", "sm") + ' <span>Documents</span></div><h2>Files & Timetables</h2>' +
       '<p class="greet-sub">' + list.length + ' documents across ' + cats.length + ' categories.</p></section>' +
       (canUp ? '<button class="btn btn-primary btn-block mt-14" id="dcAdd">＋ Upload a document</button>' : "") +
       '<button class="btn btn-block mt-8" id="dcAll">⬇️ Download every file in Rooh (one click)</button>' +
@@ -229,7 +229,7 @@
     Rooh.render(
       '<section class="hero" data-reveal>' +
       '<div class="hero-lottie" data-lottie="book" data-lottie-speed="0.55"></div>' +
-      '<div class="kicker">Class Notes</div><h2>Study Corner</h2>' +
+      '<div class="kicker">' + ui.animIcon("notes", "sm") + ' <span>Class Notes</span></div><h2>Study Corner</h2>' +
       '<p class="greet-sub">' + list.length + ' files shared by your professors and brothers.</p></section>' +
       (canM ? '<button class="btn btn-primary btn-block mt-14" id="cnAdd">＋ Upload class notes</button>' : "") +
       '<div class="grid grid-2 mt-14">' +
@@ -821,24 +821,25 @@
       '</section>' +
 
       '<div class="stat-grid mt-14">' +
-      [["🖼️", photos.all().length, "Photos"], ["🗂️", albums.all().length, "Albums"],
-      ["📄", docs.all().length, "Documents"], ["📚", Rooh.notes.all().length, "Class Notes"],
-      ["📖", chronicle.all().length, "Chronicle"], ["🕊️", users.active().filter(u => u.role !== "viewer").length, "Profiles"]]
+      [[ui.animIcon("gallery"), photos.all().length, "Photos"], [ui.animIcon("chronicle"), albums.all().length, "Albums"],
+      [ui.animIcon("documents"), docs.all().length, "Documents"], [ui.animIcon("notes"), Rooh.notes.all().length, "Class Notes"],
+      [ui.animIcon("library"), chronicle.all().length, "Chronicle"], [ui.animIcon("directory"), users.active().filter(u => ["father", "staff", "brother"].indexOf(u.role) >= 0).length, "Profiles"]]
         .map((s, i) => '<div class="stat" data-reveal="zoom" style="--i:' + i + '"><div class="ico">' + s[0] + '</div>' +
           '<div class="num" data-count="' + s[1] + '">0</div><div class="cap">' + s[2] + '</div></div>').join("") +
       '</div>' +
 
       ui.sect("Add content") +
       '<div class="mod-grid">' +
-      [canGal && ["🗂️", "New album", "album"], canGal && ["📸", "Photos / videos / links", "photos"],
-      canDoc && ["📄", "Document / timetable", "doc"], canPr && ["🕯️", "Prayer entry", "prayer"],
-      canLib && ["📚", "Class notes", "book"], canCh && ["📖", "Chronicle entry", "chron"],
-      canDir && ["➕", "Add new member", "newmember"], canDir && ["✏️", "Edit existing member", "member"],
-      canDir && ["📸", "Photos by roll number", "rollphotos"],
-      auth.can("batch.manage") && ["🎓", "Batches & dioceses", "batches"],
-      ["⬇️", "Download everything", "dlall"],
-      auth.can("data.clear") && ["🧹", "Clear expired items", "clean"]]
-        .filter(Boolean).map((t, i) => '<button class="mod-tile" data-up="' + t[2] + '" data-reveal="zoom" style="--i:' + i + '">' +
+      [canGal && [ui.animIcon("gallery"), "New album", "album"], canGal && [ui.animIcon("rollphotos"), "Photos / videos / links", "photos"],
+      (canGal || auth.can("settings.manage")) && [ui.animIcon("video"), "About Seminary video", "aboutvideo"],
+      canDoc && [ui.animIcon("documents"), "Document / timetable", "doc"], canPr && [ui.animIcon("prayer"), "Prayer entry", "prayer"],
+      canLib && [ui.animIcon("notes"), "Class notes", "book"], canCh && [ui.animIcon("chronicle"), "Chronicle entry", "chron"],
+      canDir && [ui.animIcon("plus"), "Add new member", "newmember"], canDir && [ui.animIcon("edit"), "Edit existing member", "member"],
+      canDir && [ui.animIcon("rollphotos"), "Photos by roll number", "rollphotos"],
+      auth.can("batch.manage") && [ui.animIcon("batches"), "Batches & dioceses", "batches"],
+      [ui.animIcon("download"), "Download everything", "dlall"],
+      auth.can("data.clear") && [ui.animIcon("trash"), "Clear expired items", "clean"]]
+        .filter(Boolean).map((t, i) => '<button class="mod-tile spark" data-up="' + t[2] + '" data-reveal="zoom" style="--i:' + i + '">' +
           '<span class="ic">' + t[0] + '</span><div class="nm">' + t[1] + '</div></button>').join("") +
       '</div>' +
 
@@ -857,6 +858,7 @@
       const k = b.dataset.up;
       if (k === "album") albumModal();
       if (k === "photos") photoPicker();
+      if (k === "aboutvideo") ui.editSeminaryVideoModal();
       if (k === "doc") docModal();
       if (k === "prayer") Rooh.nav("#/prayer");
       if (k === "book") Rooh.nav("#/notes");

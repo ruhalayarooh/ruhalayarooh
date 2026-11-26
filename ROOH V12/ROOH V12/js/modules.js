@@ -508,7 +508,7 @@
     Rooh.render(
       '<div class="glass prayer-hero" data-reveal>' +
       '<div class="prayer-lottie" data-lottie="rings" data-lottie-speed="0.38"></div>' +
-      '<div class="kicker">Horarium</div><div class="tm">Prayer Schedule</div>' +
+      '<div class="kicker">' + ui.animIcon("prayer", "sm") + ' <span>Horarium</span></div><div class="tm">Prayer Schedule</div>' +
       '</div>' +
       (isM ? '<div class="row-between mt-14" data-reveal><div class="sect-title"><span class="bar"></span>Liturgy</div>' +
         '<button class="btn btn-sm" id="prAdd">＋ Add</button></div>' : ui.sect("Liturgy")) +
@@ -642,7 +642,7 @@
   Rooh.views.public = function () {
     const S = config.SEMINARY;
     const pin = notices.all().find(n => n.pinned && n.audience !== "brothers");
-    const members = users.active().filter(u => u.role !== "viewer");
+    const members = users.active().filter(u => ["father", "staff", "brother"].indexOf(u.role) >= 0);
     Rooh.render(
       '<div class="pub-hero live-hero">' +
       '<div class="live-stage" id="guestStage" aria-hidden="true">' +
@@ -653,6 +653,7 @@
       '<div class="sub">' + ui.esc(Rooh.t("guest.sub")) + '</div>' +
       '<div class="live-clock" id="liveClock"><b>--:--</b><span></span></div>' +
       '<div class="live-verse in" id="liveVerse">The Spirit of the Lord fills the whole world.</div>' +
+      ui.wordOfGod("wog-public") +
       '<div class="live-counts">' +
       [[members.length, "Members"], [config.BATCHES.length, "Batches"],
        [albums.all().length, "Albums"], [events.upcoming(99).length, "Programmes"]]
@@ -664,11 +665,18 @@
 
       '<div class="pub-sect" data-reveal><h2>' + ui.esc(Rooh.t("guest.community.title")) + '</h2>' +
       '<p class="muted mt-8" style="line-height:1.8">' + ui.esc(Rooh.t("guest.community.body")) + '</p>' +
-      '<button class="btn btn-primary btn-block mt-14" data-nav="#/directory">' + ui.esc(Rooh.t("guest.community.cta")) + '</button></div>' +
+      '<button class="btn btn-primary btn-block mt-14" data-nav="#/directory">' + ui.animIcon("directory", "sm") + ' <span>' + ui.esc(Rooh.t("guest.community.cta").replace(/^🕊️\s*/, "")) + '</span></button></div>' +
 
       '<div class="pub-sect" data-reveal><h2>' + ui.esc(Rooh.t("guest.about.title")) + '</h2>' +
       '<p class="muted mt-14" style="line-height:1.8;max-width:48ch;font-size:16px">' + ui.esc(S.motto) + '<br>' +
-      ui.esc(Rooh.t("guest.about.body")) + ' ' + members.length + ' members live, study and pray here.</p></div>' +
+      ui.esc(Rooh.t("guest.about.body")) + ' ' + members.length + ' members live, study and pray here.</p>' +
+      '<div class="mt-14">' + ui.seminaryVideoCard({ public: true }) + '</div>' +
+      '<button class="btn mt-14" data-nav="#/about">' + ui.animIcon("about", "sm") + ' <span>Explore About Seminary</span></button>' +
+      '</div>' +
+
+      '<div class="pub-sect" data-reveal><h2>Seminary Library</h2>' +
+      '<div class="mt-14">' + ui.libraryCard({ public: true }) + '</div>' +
+      '</div>' +
 
       (pin ? '<div class="glass card-lg mt-20" data-reveal="left"><div class="kicker">📌 Announcement</div>' +
         '<h3 style="font-family:var(--font-display);font-size:22px;margin-top:6px">' + ui.esc(pin.title) + '</h3>' +
